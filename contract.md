@@ -33,9 +33,11 @@ An anchor places a thread on the surface:
 - `context` — only when the snippet is short or repeated: the line or
   paragraph it sits in.
 - Review code adds `path`, `side` and `line`. Markdown adds `heading`, the
-  nearest heading above; a markdown comment on an **image** adds `src`, the
-  image's authored path, with `snippet` holding its alt text as a label. Read
-  it as a comment on that image, and update `src` if you move or replace it.
+  nearest heading above; a quote from inside one **table cell** adds `column`,
+  the header of its column, beside `context`, which holds its row; a markdown
+  comment on an **image** adds `src`, the image's authored path, with
+  `snippet` holding its alt text as a label. Read it as a comment on that
+  image, and update `src` if you move or replace it.
 
 ## Writing the journal
 

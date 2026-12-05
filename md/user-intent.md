@@ -63,6 +63,13 @@ not a stored position. Keep `snippet` current when your own edits change the
 anchored text so the thread stays placed; if that would leave it trivially short
 or common (a single stopword), widen it to the surrounding phrase.
 
+A quote from a **table** says where it sits: `context` is the text of its
+row, and a quote from inside one cell also carries `column`, the header of
+its column. A cell's text ("Yes", "0") repeats down a column and along a row,
+so read the three together to find the cell: the row, the column, then the
+quote in it. When your edit changes that row, update `context` along with
+`snippet`, so the viewer still finds the cell.
+
 A comment on an **image** is the exception: an image carries no text, so its
 anchor uses `src` (the image's path as authored in the document) with `snippet`
 holding the image's alt text as a label. Read it as a comment on that image; if

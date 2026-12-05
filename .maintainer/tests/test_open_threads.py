@@ -21,10 +21,12 @@ def user(body, ts, turn=None):
     return m
 
 
-def thread(tid, snippet, messages, heading="Intro", context="", src=None):
+def thread(tid, snippet, messages, heading="Intro", context="", src=None, column=None):
     anchor = {"snippet": snippet, "context": context, "heading": heading}
     if src:
         anchor["src"] = src
+    if column:
+        anchor["column"] = column
     return {"id": tid, "title": "", "anchor": anchor, "anchor_status": "ok",
             "messages": messages}
 
@@ -137,6 +139,16 @@ class OpenThreadsTest(unittest.TestCase):
         ])
         out = self.pair.run().stdout
         self.assertIn("anchor: the dock\nsrc: assets/dock.png\n[user turn 1] crop it\n", out)
+
+    # 5b: a quote from a table cell names its row and its column
+    def test_table_cell_thread_prints_row_and_column(self):
+        self.pair.write_store([
+            thread("t1", "Yes", [user("should be No", 1, 1)],
+                   context="Search Yes Yes Works on every page", column="Beta"),
+        ])
+        out = self.pair.run().stdout
+        self.assertIn("anchor: Yes\ncontext: Search Yes Yes Works on every page\n"
+                      "column: Beta\n[user turn 1] should be No\n", out)
 
     # 6
     def test_malformed_journal_line_skipped_with_warning(self):

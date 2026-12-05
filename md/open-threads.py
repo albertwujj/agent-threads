@@ -174,6 +174,8 @@ def print_needing(threads):
         context = a.get("context") or ""
         if len(snippet) < SHORT_SNIPPET and context:
             print("context: %s" % context)
+        if a.get("column"):
+            print("column: %s" % a["column"])
         for m in t["messages"]:
             if m["author"] == "user" and m["turn"] is not None:
                 label = "[user turn %s]" % m["turn"]
