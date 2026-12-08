@@ -67,6 +67,31 @@ class JournalTest(unittest.TestCase):
         [event] = self.lines()
         self.assertEqual((event["body"], event["status"]), ("Which of the two?", "open"))
 
+    def test_block_in_the_terminal_carries_the_status_and_no_words(self):
+        r = self.run_tool("block", "t1", "--terminal")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        [event] = self.lines()
+        self.assertEqual(event, {"thread": "t1", "via": "terminal", "status": "open",
+                                 "ts": event["ts"], "turn": 4})
+        # The words are in one place: a question here as well is refused.
+        self.assertEqual(self.run_tool("block", "t2", "Which?", "--terminal").returncode, 2)
+        self.assertEqual(len(self.lines()), 1)
+
+    def test_something_shown_in_the_terminal_marks_the_reply_or_the_resolve(self):
+        self.run_tool("reply", "t1", "Tightened it; the diff is there.", "--terminal")
+        self.run_tool("resolve", "t1")
+        self.run_tool("resolve", "t2", "--terminal")
+        said, done, shown = self.lines()
+        self.assertEqual((said["body"], said["via"]), ("Tightened it; the diff is there.", "terminal"))
+        self.assertNotIn("status", said)
+        self.assertNotIn("via", done)
+        self.assertEqual(shown, {"thread": "t2", "via": "terminal", "status": "resolved",
+                                 "ts": shown["ts"], "turn": 4})
+        r = subprocess.run([sys.executable, OPEN_THREADS, self.store, "--all"], capture_output=True, text=True)
+        # Shown, not asked: nothing waits on the user there.
+        self.assertIn("0 need you\n", r.stdout)
+        self.assertIn("t2  resolved  last=agent  ", r.stdout)
+
     def test_text_from_stdin_keeps_quotes(self):
         text = 'Using "now" and it\'s shorter.\nSecond line.'
         r = self.run_tool("reply", "t1", "-", stdin=text + "\n")
@@ -119,6 +144,10 @@ class JournalTest(unittest.TestCase):
         self.assertIn("t1  resolved", r.stdout)
         self.assertIn("t2  open", r.stdout)
         self.assertIn("0 need you", r.stdout)
+        self.run_tool("block", "t1", "--terminal")
+        r = subprocess.run([sys.executable, OPEN_THREADS, self.store, "--all"], capture_output=True, text=True)
+        self.assertIn("0 need you, 1 asked in the terminal", r.stdout)
+        self.assertIn("t1  open  last=agent in the terminal", r.stdout)
 
 
 if __name__ == "__main__":

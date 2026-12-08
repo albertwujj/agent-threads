@@ -85,8 +85,8 @@ Every thread you work ends in exactly one of two states, and you set it
 (`resolve` or `block`) — the same on both surfaces:
 
 - `resolved` — you completed the user's ask. Nothing is needed from them.
-- `open` — you are **blocked**: you cannot finish without the user. Your reply
-  must say exactly what you need.
+- `open` — you are **blocked**: you cannot finish without the user. Say
+  exactly what you need.
 
 **Replying is not resolving.** A reply that answers the question and needs
 nothing back is `resolved`. There is no `read` and no `answered`: "I said

@@ -12,6 +12,8 @@ journal by hand only when the user has asked for that (`troubleshooting.md`).
                                  // the host ticks it, the agent stamps it on events
   "threads": [
   { "id": "t…",
+    "ref": 14,                   // the thread's number (markdown): anchor:14
+                                 // names it in the terminal
     "title": "",                 // short intent summary; the agent sets it (review)
     "anchor": {
       "snippet": "if tokens <= 0:",  // exact text on the surface
@@ -35,6 +37,9 @@ One JSON object per line, appended:
 { "thread": "t…",               // required: the store thread id
   "body": "…",                  // a reply on that thread
   "status": "resolved",         // or "open" (blocked on the user)
+  "via": "terminal",            // this event's matter is in the terminal, under the
+                                // thread's reference (markdown): a question with
+                                // "open", otherwise something shown
   "title": "…",                 // the thread's title (review)
   "anchor": { "snippet": "…" }, // fields merged into the thread's anchor
   "ts": 1719500000000,          // real epoch milliseconds, at write time
@@ -51,7 +56,8 @@ be one the store holds.
 
 A thread's truth is the store thread with its journal events applied in file
 order: a `body` becomes an agent message, placed among the user's messages
-by `ts`; later `status`, `title` and `anchor` fields win. A torn final line,
+by `ts`, and so does an event with `via`, which the host shows as the way to
+the terminal; later `status`, `title` and `anchor` fields win. A torn final line,
 and an event for a thread the store no longer holds, are skipped.
 
 A status answers the user's last message. A user message newer than the
