@@ -20,10 +20,17 @@ reader, the viewer included, merges the two at read time, so a write is all
 it takes for your reply to surface. Your own statuses live only in the
 journal; each surface's tool reads the two together.
 
-**What needs you:** every thread you have set no status on since the user's
-last message. A thread you set `open` (blocked) waits on the user, not you; a
-user message newer than your status, `resolved` or `open`, reopens the thread
-and it needs you again; a reply with no status after it still needs you.
+**A thread's state is whose move it is:**
+
+- **sent** — yours. The user sent it or followed up, and you have set no
+  status since their last message. A reply with no status after it leaves it
+  sent.
+- **asked** — the user's. You need something from them and asked in the
+  terminal (Thread or terminal, below).
+- **resolved** — no one's. You did what they requested.
+
+You set `asked` and `resolved`; a thread is sent when neither stands. A user
+message newer than your status takes it back, and the thread is sent again.
 
 ## Anchors
 
@@ -45,9 +52,9 @@ Write through `journal.py`, beside this file. It stamps each event with the
 time and the store's current turn:
 
 ```
-python3 journal.py STORE reply   THREAD TEXT      # your words, ahead of the change
-python3 journal.py STORE resolve THREAD [TEXT]    # done, with your words if given
-python3 journal.py STORE block   THREAD TEXT      # blocked: what you need, and open
+python3 journal.py STORE reply   THREAD TEXT [--terminal]    # your words, ahead of the change
+python3 journal.py STORE resolve THREAD [TEXT] [--terminal]  # done, with your words if given
+python3 journal.py STORE ask     THREAD                      # you need the user: asked
 python3 journal.py STORE anchor  THREAD... --snippet TEXT [--context ...] [--heading ...]
                                  [--src ...] [--path ...] [--side old|new] [--line N]
 python3 journal.py STORE title   THREAD TEXT      # review only
@@ -69,24 +76,24 @@ use it for anything with quotes or several lines.
   write for it. The user reads why with the change, and the status says it is
   done. A thread with nothing to change takes its words and status in one
   call.
-- When every open thread has its disposition, the turn is over: no further
-  writes to the document, the code under review, or the journal until the
-  user's next send or terminal follow-up about that work.
+- When no thread is sent, each asked or resolved, the turn is over: no
+  further writes to the document, the code under review, or the journal until
+  the user's next send or terminal follow-up about that work.
 
 ## Status lifecycle
 
-Shared on both surfaces: a user follow-up reopens a thread to `open` — the
-follow-up IS the reopen, there is no separate action. The store-level `turn`
-is the viewer's alone; never change it.
+A user follow-up sends a thread back to you: the follow-up is the whole
+action, with nothing else to do. The store-level `turn` is the viewer's
+alone; never change it.
 
-### Blocked, or done
+### Asked, or resolved
 
 Every thread you work ends in exactly one of two states, and you set it
-(`resolve` or `block`) — the same on both surfaces:
+(`resolve` or `ask`):
 
-- `resolved` — you completed the user's ask. Nothing is needed from them.
-- `open` — you are **blocked**: you cannot finish without the user. Say
-  exactly what you need.
+- `resolved` — you did what the user requested. Nothing is needed from them.
+- `asked` — you cannot finish without the user. Ask exactly what you need,
+  in the terminal (Thread or terminal, below).
 
 **Replying is not resolving.** A reply that answers the question and needs
 nothing back is `resolved`. There is no `read` and no `answered`: "I said
@@ -94,15 +101,15 @@ something" is not a state the user can act on, and only you know whether their
 ask is actually done. That is the whole reason this is yours to set — nothing
 else in the system can see it.
 
-Be honest about blocking. An `open` thread is the user's worklist and the
+Be honest about asking. An asked thread is the user's worklist and the
 viewer spends its attention there, while everything resolved folds away. A
-thread left `open` without a real blocker costs the user attention they cannot
-ignore; one resolved without doing the work hides a failure they were trusting
-you to report.
+thread asked without a real need costs the user attention they cannot ignore;
+one resolved without doing the work hides a failure they were trusting you to
+report.
 
-This is yours alone on both surfaces. The user never closes a thread — they
-comment, and a follow-up reopens it. So `resolved` always means you said the
-work was done.
+This is yours alone. The user never closes a thread: they comment, and a
+follow-up sends it back to you. So `resolved` always means you said the work
+was done.
 
 **Resolve after the work is visible.** Each surface shows work on its own
 clock: markdown renders the saved document, review renders the committed
@@ -118,12 +125,12 @@ wording"). Threads born from user edits especially need one — their first
 message is a diff, which makes a poor label. The review viewer shows the
 title on the collapsed thread line.
 
-The markdown viewer shows no per-thread label — an open thread renders its
+The markdown viewer shows no per-thread label — a thread renders its
 messages, and resolved ones collapse into a count — so skip titles there.
 
 ## What the user sees (viewer behavior, for your awareness)
 
-On **markdown**, an `open` thread renders in full: it is blocking you, so it
+On **markdown**, an asked thread renders in full: it waits on the user, so it
 gets the only space on the page. Every `resolved` thread under a block
 collapses together into a single line — the newest one's opening ask, plus
 "+N more" for the rest — which the user can unfold. Your
@@ -133,8 +140,8 @@ two states have to be honest: they are the only signal deciding what takes
 the user's attention.
 
 On **review**, a `resolved` thread collapses to a one-line disclosure the user
-can click open; `open` threads never fold. Same rule as markdown, different
-shape: what you finished gets out of the way, what you are blocked on stays in
+can click open; asked threads never fold. Same rule as markdown, different
+shape: what you finished gets out of the way, what you asked about stays in
 front of them.
 
 On both surfaces the viewer waits while any thread the user sent lacks a
@@ -147,9 +154,60 @@ the original send.
 
 ## Thread or terminal
 
-Say what concerns a passage in that passage's thread. Use the terminal for
-what no single passage owns, such as a question about style across the whole
-document.
+A thread sits beside its passage, in a narrow space, and stays with it: it
+is for a short reply, a sentence or two of why. The terminal is where the
+user talks with you. So these go to the terminal, under the thread's
+reference, and never into a reply:
+
+- a question the user has to answer, or a choice between options;
+- what a thread's plain text does not carry: a diff, code, colour.
+
+What no single passage owns, such as a question of style across the whole
+work, goes to the terminal with no reference.
+
+**Name the thread.** The host numbers each thread it hands you (`ref` in the
+store), and the surface's tool prints its reference as `ref: anchor:14`.
+Open what you say about that thread with the reference, exactly as printed,
+at the start of a paragraph of its own:
+
+```
+Worked 3 comments. One needs you:
+
+anchor:14  Per request, or per session? Per request closes the replay
+window; per session keeps the login count where it is.
+```
+
+The host makes the reference a link to the thread, so the question needs no
+quote of the passage. Several threads each get a paragraph under their own
+reference.
+
+**Ask.** `ask` the thread as you work it, and put the question in your
+hand-back, under its reference:
+
+```
+python3 journal.py STORE ask THREAD
+```
+
+The thread then shows the user's comment and a row that leads to your
+question in the terminal, and it waits on the user.
+
+**Say each thing once.** The question is in the terminal and not in the
+thread, and a reply already in a thread is not repeated in the terminal. The
+user has both in front of them, side by side; a second copy is one more thing
+to read and to compare with the first.
+
+**Close it in the thread.** The user answers at the prompt, or with a
+follow-up on the thread, which reaches you as any other does. When it is
+settled, `reply` with the outcome, in one line that still reads when the
+terminal has scrolled away ("Per session, as you chose: one token per
+login."), make the change, then `resolve`. When you need more from them,
+ask again under the reference and `ask` the thread again: each `ask` tells
+the host there is a new question.
+
+When you show something in the terminal and need nothing back, the thread
+still gets its ordinary reply and `resolve`. Add `--terminal` to that `reply`,
+or to the `resolve` when the thread has no other reply, and the thread shows
+a row that leads to what you showed.
 
 ## Terminal corrections
 
@@ -173,16 +231,20 @@ Follow the correction wherever it supersedes the earlier request. Preserve
 the original user message: record the correction as your `reply`, never as
 an invented user message or a store edit. Treat the correction as new work
 even if the merged thread still says `resolved`; terminal input does not
-automatically reopen it.
+send the thread back by itself.
 
 Then follow the usual reply → change → anchor → status order. Set the final
 status only after the corrected work is visible. If the user withdrew the
 request, record that and resolve once any requested cleanup is complete;
-leave `open` only for a real blocker, naming what you need.
+`ask` only for a real need, with the question in the terminal.
 
 ## Handing back
 
 After working the threads, tell the user in the terminal only that you did,
 briefly (a count, or one line across all threads). Your per-thread replies
 already render inline on the surface; restating them makes the user read
-everything twice.
+everything twice. What you ask follows that line, each question under its
+thread's reference. A question asked in an earlier turn and still waiting
+is named after them by its reference alone (`Still waiting on you:
+anchor:9`): the user may have sent new threads without answering it, and
+your question has scrolled out of sight; the reference leads back to it.

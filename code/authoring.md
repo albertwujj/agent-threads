@@ -121,7 +121,7 @@ Once the user's answer settles it:
   order of the visible status mark and heading.
 
 A confirmed decision records the user's choice. A `resolved` comment thread
-records that you completed their ask, per `../contract.md`; neither state implies
+records that you did what they requested, per `../contract.md`; neither state implies
 the other. When a decision requires code edits, make the agreed result visible in
 the committed review before resolving the thread.
 

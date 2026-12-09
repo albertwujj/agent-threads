@@ -3,8 +3,7 @@
 
     python3 journal.py STORE reply   THREAD TEXT [--terminal]
     python3 journal.py STORE resolve THREAD [TEXT] [--terminal]
-    python3 journal.py STORE block   THREAD TEXT
-    python3 journal.py STORE block   THREAD --terminal
+    python3 journal.py STORE ask     THREAD
     python3 journal.py STORE anchor  THREAD [THREAD ...] --snippet TEXT
                        [--context TEXT] [--heading TEXT] [--src PATH]
                        [--path PATH] [--side old|new] [--line N]
@@ -16,9 +15,8 @@ write, stamped with the time and the store's current turn.
 
   reply    your words on the thread, ahead of the change they explain
   resolve  done: the status, with your words when TEXT is given
-  block    blocked on the user: your question and the open status. With
-           --terminal the question is in the terminal, under the thread's
-           reference, and the event carries the status and no words
+  ask      you need the user: the asked status. The question is in the
+           terminal, under the thread's reference, so it takes no TEXT
   --terminal on reply or resolve: you showed something for this thread in
            the terminal, under its reference, and need nothing back; the
            thread shows the way to it
@@ -76,11 +74,13 @@ def parse(argv):
         s.add_argument("text")
         if name == "reply":
             s.add_argument("--terminal", action="store_true")
-    for name in ("block", "resolve"):
-        s = sub.add_parser(name)
-        s.add_argument("thread")
-        s.add_argument("text", nargs="?")
-        s.add_argument("--terminal", action="store_true")
+    s = sub.add_parser("resolve")
+    s.add_argument("thread")
+    s.add_argument("text", nargs="?")
+    s.add_argument("--terminal", action="store_true")
+    s = sub.add_parser("ask")
+    s.add_argument("thread")
+    s.add_argument("text", nargs="?")
     s = sub.add_parser("anchor")
     s.add_argument("threads", nargs="+")
     s.add_argument("--snippet", required=True)
@@ -111,15 +111,10 @@ def events(args):
             event["via"] = "terminal"
         event["status"] = "resolved"
         return [event]
-    if args.action == "block":
-        if args.terminal:
-            if args.text is not None:
-                fail("--terminal takes no TEXT: your words are in the terminal", 2)
-            return [{"thread": args.thread, "via": "terminal", "status": "open"}]
-        if args.text is None:
-            fail("block needs TEXT, or --terminal when you asked there", 2)
-        return [{"thread": args.thread, "body": text_arg(args.text, "what you need"),
-                 "status": "open"}]
+    if args.action == "ask":
+        if args.text is not None:
+            fail("ask takes no TEXT: ask in the terminal, under the thread's reference", 2)
+        return [{"thread": args.thread, "status": "asked"}]
     if args.action == "title":
         return [{"thread": args.thread, "title": text_arg(args.text, "the title")}]
     anchor = {"snippet": text_arg(args.snippet, "the snippet")}

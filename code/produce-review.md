@@ -63,20 +63,20 @@ A later terminal correction to a sent comment or edit continues the same
 thread, even without a new store pointer. Follow `../contract.md` (Terminal
 corrections).
 
-1. **List sent threads** with [open-threads.py](open-threads.py) beside this runbook.
+1. **List the sent threads** with [threads.py](threads.py) beside this runbook.
    Use the store path from the terminal message or the package's `-comments.json`
    sibling when the user tells you about the review directly.
 
    ```text
-   python3 "/path/to/agent-threads/code/open-threads.py" "/path/to/branch-comments.json"
+   python3 "/path/to/agent-threads/code/threads.py" "/path/to/branch-comments.json"
    ```
 
-   The tool reads the store and journal together. It shows threads awaiting you
-   with their anchors and sent conversation history. If a just-sent batch shows
-   no pending threads, rerun the tool to pick up the viewer's send stamp. Use
-   `--thread ID` for a named reminder or correction and `--all` to find a thread
-   in sent history, including resolved threads. On a reminder, act only if the
-   named thread still needs you. For a terminal correction, use the rules in
+   The tool reads the store and journal together. It shows the sent threads with
+   their references, anchors and sent conversation history. If a just-sent batch
+   shows none, rerun the tool to pick up the viewer's send stamp. Use
+   `--thread ID` for a named reminder or correction and `--all` to find any
+   thread, asked and resolved ones included. On a reminder, act only if the
+   named thread is still sent. For a terminal correction, use the rules in
    [the shared contract](../contract.md#terminal-corrections).
 
    Write replies and updates to the journal with `../journal.py`. The file
@@ -85,7 +85,7 @@ corrections).
    on `anchor`): side and line on code lines, a diff cell or a `:::code` slice
    (always side `new`); a quote on prose, the commit or the preview has none,
    and its path is then `(note N)` and the like.
-2. **Work each thread needing you**, including one continued by a terminal
+2. **Work each sent thread**, including one continued by a terminal
    correction, per `../contract.md`:
    **before editing any code**, resolve the nearest `coding-guide.md` or similar (this file's
    directory, then each parent up the direct chain only — closest wins,
@@ -100,7 +100,7 @@ corrections).
    package's `range:` pins the tip by SHA, advance it. **Re-render** happens when you **edit the
    package** (the open review auto-refreshes), when it's re-opened (the `review://` link), or on
    refocus — it re-anchors every comment against the new diff and stamps `anchor_status`.
-   Run `open-threads.py` with `--all` to see anchor status on sent threads:
+   Run `threads.py` with `--all` to see each thread's anchor status:
    - `ok` / `moved` — handled for you (code line auto-updated; a quote still on the page stays put).
    - `lost` — the anchored code/quote is gone (you rewrote or removed it). Repoint it
      with `anchor` (`--snippet`, and `--line` for code) to where the concept now lives
@@ -118,8 +118,9 @@ corrections).
 4. **Resolve** — the review now shows your work, so the journal can say it is done:
    `resolve THREAD` each finished thread with no text (its reply went in at step 2,
    ahead of the commit).
-   `block` a thread only when you are genuinely **blocked** — you cannot do what they
-   asked without an answer from them — and say exactly what you need. Doing their ask
+   `ask` a thread only when you cannot do what they requested without an answer
+   from them, and ask exactly what you need, in the terminal under the thread's
+   reference (`../contract.md`, Thread or terminal). Doing what they requested
    beats asking about it.
 5. **Hand back** briefly, per `../contract.md` — a count or one line; never restate the
    per-thread replies in the terminal.

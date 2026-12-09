@@ -1,7 +1,7 @@
 # Markdown document threads (agent guide)
 
-**Trigger:** a terminal message names a markdown document, its `-comments.json`
-store, and an open-thread count. Unlike a review — which you start yourself, so
+**Trigger:** a terminal message names a markdown document and its
+`-comments.json` store, and asks you to address the sent threads. Unlike a review — which you start yourself, so
 you know where everything lives — this loop starts host-side (the user opened
 the document in their viewer), so that message is your introduction to the
 document: read both paths from it rather than assuming any prior context. The
@@ -39,17 +39,17 @@ message rather than deriving it.
 The viewer creates the store; a missing store means no threads yet — never
 create it yourself. The journal is yours: your first write creates it.
 
-To see what needs you, run the tool beside this runbook rather than reading
-the store and journal whole — the trigger message gives this runbook's path,
-and the tool sits in the same directory:
+To see the threads sent to you, run the tool beside this runbook rather than
+reading the store and journal whole — the trigger message gives this
+runbook's path, and the tool sits in the same directory:
 
 ```
-python3 <runbook dir>/open-threads.py /path/.agent-threads/NAME-comments.json
+python3 <runbook dir>/threads.py /path/.agent-threads/NAME-comments.json
 ```
 
-It merges the pair per `../contract.md` and prints only the threads that need
-you, each with its reference (`ref: anchor:14`), its anchor and full message
-history; `--all` prints one line per thread instead. The files stay the
+It merges the pair per `../contract.md` and prints only the sent threads,
+each with its reference (`ref: anchor:14`), its anchor and full message
+history; `--all` prints one line per thread instead, with its state. The files stay the
 truth — the tool only reads them.
 
 ## Anchors on this surface
@@ -119,8 +119,8 @@ sentences connected to it, up to one paragraph before and after: the
 ones that now repeat, contradict, or dangle off it, such as two paragraphs in a
 row opening with the same word. Anything wider you would change goes to the
 user as numbered proposals, each with its intention, in the terminal under the
-thread's reference (Threads and the terminal, below), and the thread is left
-`"open"` so the user sees them; when they answer, apply what they took and
+thread's reference (Threads and the terminal, below), and you `ask` the
+thread so the user sees them; when they answer, apply what they took and
 resolve. A wider change buries the user's own edit inside yours, and they
 cannot evaluate what they cannot track. This is a soft rule: when the note or
 the marks themselves ask for a larger change, make it directly.
@@ -135,57 +135,11 @@ more than that is not a reply (next).
 
 ## Threads and the terminal
 
-A thread sits beside its passage, in a narrow space, and stays with the
-document: it is for the short reply above. The terminal is where the user
-talks with you. So on a document these go to the terminal, under the
-thread's reference, and not into a reply:
-
-- a question the user has to answer, or a choice between options;
-- proposals for wider changes (above);
-- what the terminal's formatting carries and a thread's plain text does not:
-  a diff, code, colour.
-
-**Name the thread.** The host numbers each thread (`ref` in the store), and
-the tool prints its reference as `ref: anchor:14`. Open what you say about
-that thread with the reference, exactly as printed, at the start of a
-paragraph of its own:
-
-```
-Worked 3 comments. One needs you:
-
-anchor:14  Per request, or per session? Per request closes the replay
-window; per session keeps the login count where it is.
-```
-
-The host makes the reference a link to the thread in the document, so the
-question needs no quote of the passage. Several threads each get a paragraph
-under their own reference.
-
-**Mark the thread.** `block` it with `--terminal` in place of a text:
-
-```
-python3 <runbook dir>/../journal.py /path/.agent-threads/NAME-comments.json block THREAD --terminal
-```
-
-The thread then shows the user's comment and a row that leads to your
-question in the terminal, and it waits on the user.
-
-**Say each thing once.** The question is in the terminal and not in the
-thread, and a reply already in a thread is not repeated in the terminal. The
-user has both in front of them, side by side; a second copy is one more thing
-to read and to compare with the first.
-
-**Close it in the thread.** The user answers at the prompt, or with a
-follow-up on the thread, which reaches you as any other does. When it is
-settled, `reply` with the outcome, in one line that still reads when the
-terminal has scrolled away ("Per session, as you chose: one token per
-login."), make the change, then `resolve`. `--all` lists each thread with
-its reference, to find it again.
-
-When you show something in the terminal and need nothing back, the thread
-still gets its ordinary reply and `resolve`. Add `--terminal` to that `reply`,
-or to the `resolve` when the thread has no other reply, and the thread shows
-a row that leads to what you showed.
+What a thread needs from the user goes to the terminal, under the thread's
+reference, as `../contract.md` sets out (Thread or terminal). On a document
+that includes your proposals for wider changes (above), and a diff of what
+you changed when the reply alone would not show it. The tool's `--all` lists
+each thread with its reference, to find it again.
 
 ## Round trip
 
@@ -200,11 +154,11 @@ Work thread by thread. For each thread needing work, including one continued
 by a terminal correction, do these in one step, back to back: `reply`, saying
 what you are changing and why; the edit to the document; `anchor` when the
 edit changed the thread's anchored text; then `resolve THREAD` with no text,
-since the reply carries your words, or `block THREAD --terminal` when you
-need the user (Threads and the terminal). The user sees your words and the
+since the reply carries your words, or `ask THREAD` when you need the user
+(Threads and the terminal). The user sees your words and the
 change together, and the status lands last, so `resolved` never claims a
 change the user cannot see yet. A thread with nothing to change takes one
-`resolve THREAD TEXT`, or the `block`.
+`resolve THREAD TEXT`, or `ask THREAD`.
 
 Hold the status of the round's last thread until after the sweep: once the
 edits are done, run the tool with `--sweep /path/NAME.md`, repoint each
@@ -216,12 +170,11 @@ article end, where the user will not find your replies. Hand back one brief
 terminal line, not a restatement (`../contract.md`); what you ask in the
 terminal follows that line.
 
-`block` a thread only when you are genuinely **blocked** — you cannot
-do what they asked without a decision or an answer from them — and say
-exactly what you need, in the terminal under the thread's reference (Threads
-and the terminal). Everything you resolved folds into a
-single line under its block, so an open thread is the one thing the user must
-look at. Blocking on an **edit** also keeps its block locked: while the thread
-is open the user cannot revise that suggestion in place, only answer you. So
-resolve an edit whenever you reasonably can. Do their ask when you can; ask
+`ask` only when you cannot do what the user requested without a decision or
+an answer from them, and ask exactly what you need, in the terminal under the
+thread's reference. Everything you resolved folds into a single line under
+its block, so an asked thread is the one thing the user must look at. Asking
+on an **edit** also keeps its block locked: while the thread is asked the
+user cannot revise that suggestion in place, only answer you. So resolve an
+edit whenever you reasonably can. Do what they requested when you can; ask
 only when you must.

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""List sent review threads with their diff anchors and conversation history."""
+"""List a review's threads with their references, diff anchors and conversation
+history: by default the sent ones, those you have set no status on since the
+user's last sent message. Drafts the user has not sent are left out."""
 import argparse
 import json
 import math
@@ -8,8 +10,13 @@ from pathlib import Path
 
 STORE_SUFFIX = "-comments.json"
 JOURNAL_SUFFIX = "-agent.jsonl"
-STATUSES = ("open", "resolved")
+STATUSES = ("asked", "resolved")
 ANCHOR_STATUSES = ("ok", "moved", "lost")
+REF_WORD = "anchor"  # a thread's reference in the terminal: anchor:14
+# Where the history points to the terminal: your question, when you asked;
+# something shown, on a `via` event.
+ASKED_IN_TERMINAL = "(asked in the terminal)"
+SHOWN_IN_TERMINAL = "(shown in the terminal)"
 
 
 def is_number(value):
@@ -51,8 +58,10 @@ def merge_sent_threads(store, events):
         last_sent = next((message for message in reversed(messages) if is_user(message)), None)
         if last_sent is None:
             continue
+        ref = thread.get("ref")
         threads[thread_id] = {
             "id": thread_id,
+            "ref": ref if type(ref) is int and ref > 0 else None,
             "title": thread.get("title") or "",
             "anchor": dict(thread.get("anchor") or {}),
             "anchor_status": thread.get("anchor_status"),
@@ -68,8 +77,15 @@ def merge_sent_threads(store, events):
         if thread is None:
             continue
         body = event.get("body")
-        if isinstance(body, str) and body.strip():
-            thread["messages"].append({"author": "agent", "body": body,
+        said = isinstance(body, str) and body.strip()
+        asked = event.get("status") == "asked"
+        shown = event.get("via") == "terminal" and not asked
+        if said or asked or shown:
+            text = body if said else ""
+            if asked or shown:
+                where = ASKED_IN_TERMINAL if asked else SHOWN_IN_TERMINAL
+                text = f"{text} {where}" if text else where
+            thread["messages"].append({"author": "agent", "body": text,
                                        "ts": event.get("ts"), "turn": event.get("turn")})
         if event.get("status") in STATUSES:
             thread["status"] = event["status"]
@@ -84,10 +100,12 @@ def merge_sent_threads(store, events):
             thread["anchor_status"] = event["anchor_status"]
 
     for thread in threads.values():
-        # Drafts must neither reopen a thread nor displace its last sent request.
+        # A user message sent after your status takes it back; a draft does
+        # not, and never displaces the last sent request.
         timestamp = thread["last_sent_ts"]
         if is_number(timestamp) and timestamp > thread["status_ts"]:
             thread["status"] = None
+        thread["state"] = thread["status"] or "sent"
     return list(threads.values())
 
 
@@ -97,9 +115,10 @@ def message_time(message):
 
 
 def print_thread(thread):
-    status = {None: "needs agent", "open": "blocked on user", "resolved": "resolved"}
     title = f" {thread['title']}" if thread["title"] else ""
-    print(f"=== {thread['id']} [{status[thread['status']]}]{title}")
+    print(f"=== {thread['id']} [{thread['state']}]{title}")
+    if thread["ref"]:
+        print(f"ref: {REF_WORD}:{thread['ref']}")
     anchor = thread["anchor"]
     for field in ("path", "side", "line", "heading", "snippet", "context"):
         value = anchor.get(field)
@@ -118,8 +137,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("store", type=Path, help="path to the review's -comments.json file")
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--all", action="store_true", help="show every sent thread")
-    selection.add_argument("--thread", metavar="ID", help="show a single sent thread")
+    selection.add_argument("--all", action="store_true", help="show every thread, in any state")
+    selection.add_argument("--thread", metavar="ID", help="show a single thread")
     args = parser.parse_args()
     if not args.store.name.endswith(STORE_SUFFIX):
         parser.error("store path must end in " + STORE_SUFFIX)
@@ -143,14 +162,16 @@ def main():
         print(f"{journal}: {error}", file=sys.stderr)
         return 1
 
-    pending = [thread for thread in threads if thread["status"] is None]
-    print(f"store: {args.store}  {len(threads)} sent threads, {len(pending)} need you")
+    sent = [thread for thread in threads if thread["state"] == "sent"]
+    counts = ", ".join(f"{sum(1 for t in threads if t['state'] == state)} {state}"
+                       for state in ("sent", "asked", "resolved"))
+    print(f"store: {args.store}  {len(threads)} threads: {counts}")
     if args.thread is not None:
         selected = [thread for thread in threads if thread["id"] == args.thread]
         if not selected:
-            print(f"no sent thread matches {args.thread}")
+            print(f"no thread matches {args.thread}")
     else:
-        selected = threads if args.all else pending
+        selected = threads if args.all else sent
     for thread in selected:
         print()
         print_thread(thread)

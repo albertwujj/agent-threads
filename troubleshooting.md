@@ -2,7 +2,7 @@
 
 ## A helper will not run
 
-When `journal.py` or `open-threads.py` cannot run (no `python3`, or a sandbox
+When `journal.py` or a `threads.py` cannot run (no `python3`, or a sandbox
 that refuses to execute it), stop. Show the user the command and its error,
 say what would fix it, and wait:
 
