@@ -96,6 +96,12 @@ class JournalTest(unittest.TestCase):
         self.assertEqual(self.lines()[0]["anchor"],
                          {"snippet": "if x:", "path": "src/a.py", "side": "new", "line": "42"})
 
+    def test_empty_side_and_line_clear_them_for_a_quote_on_prose(self):
+        self.run_tool("anchor", "t1", "--snippet", "the hand-back", "--path", "contract.md",
+                      "--side", "", "--line", "")
+        self.assertEqual(self.lines()[0]["anchor"],
+                         {"snippet": "the hand-back", "path": "contract.md", "side": "", "line": ""})
+
     def test_title(self):
         self.run_tool("title", "t1", "Tighten wording")
         self.assertEqual(self.lines()[0]["title"], "Tighten wording")

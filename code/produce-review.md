@@ -83,8 +83,10 @@ corrections).
    format and how a thread goes back and forth are in [the shared contract](../contract.md).
    Review anchors add `path`, `side` and `line` (`--path`, `--side`, `--line`
    on `anchor`): side and line on code lines, a diff cell or a `:::code` slice
-   (always side `new`); a quote on prose, the commit or the preview has none,
-   and its path is then `(note N)` and the like.
+   (always side `new`); a quote on prose, the commit or the preview has none
+   (give `--side '' --line ''` when repointing one there), and its path is
+   then `(note N)` and the like. A markdown file in the diff renders as
+   prose too, and keeps its own path.
 2. **Work each sent thread**, including one continued by a terminal
    correction, per `../contract.md`:
    **before editing any code**, resolve the nearest `coding-guide.md` or similar (this file's

@@ -17,7 +17,8 @@ write, stamped with the time and the store's current turn.
   --terminal  you talked about this thread in the terminal, under its
            reference; the thread shows the way there. TEXT is optional
            then, since what you said is in the terminal
-  anchor   repoint the threads at their passage's current text
+  anchor   repoint the threads at their passage's current text; an empty
+           --side '' and --line '' clear them, for a quote on prose
   title    the thread's short label (review)
 
 Exit 0 on success, 1 when the store or a thread is not usable, 2 on usage
@@ -79,7 +80,7 @@ def parse(argv):
     s.add_argument("--heading")
     s.add_argument("--src")
     s.add_argument("--path")
-    s.add_argument("--side", choices=("old", "new"))
+    s.add_argument("--side", choices=("old", "new", ""))
     s.add_argument("--line")
     try:
         return p.parse_args(argv)
@@ -106,8 +107,8 @@ def events(args):
         if value is not None:
             anchor[key] = value
     if args.line is not None:
-        if not args.line.isdigit():
-            fail("--line must be a line number", 2)
+        if args.line and not args.line.isdigit():
+            fail("--line must be a line number, or empty to clear it", 2)
         anchor["line"] = args.line
     return [{"thread": t, "anchor": dict(anchor)} for t in args.threads]
 
