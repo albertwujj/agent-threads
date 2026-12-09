@@ -259,6 +259,27 @@ class ThreadsTest(unittest.TestCase):
         self.assertEqual(self.pair.run("--sweep", self.pair.doc).stdout, "sweep: 0 of 1 anchors orphaned\n")
         self.assertIn("snippet: new wording", self.pair.run().stdout)
 
+    # --round: what the latest send handed over, answered or not
+    def test_round_lists_the_latest_send_answered_ones_included(self):
+        self.pair.write_store([
+            thread("old", "s", [user("earlier ask", 100, 2)]),
+            thread("done", "s", [user("do it", 300, 3)]),
+            thread("open", "s", [user("and this", 300, 3)]),
+            thread("back", "s", [user("first", 100, 2), user("follow-up", 300, 3)]),
+        ], turn=3)
+        self.pair.write_journal([
+            {"thread": "old", "body": "Done before.", "ts": 200, "turn": 2},
+            {"thread": "back", "body": "First answer.", "ts": 200, "turn": 2},
+            {"thread": "done", "body": "Done, before its change.", "ts": 400, "turn": 3},
+        ])
+        out = self.pair.run("--round").stdout
+        self.assertIn("=== done", out)
+        self.assertIn("[user turn 3] do it\n[agent] Done, before its change.\n", out)
+        self.assertIn("=== open", out)
+        self.assertIn("=== back", out)
+        self.assertNotIn("=== old", out)
+        self.assertEqual(self.pair.run("--all", "--round").returncode, 2)
+
     def test_usage_errors_exit_2(self):
         r = subprocess.run([sys.executable, TOOL], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)

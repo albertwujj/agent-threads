@@ -110,7 +110,7 @@ fragments, and adjust surrounding text for consistency. Keep the user's
 meaning and voice. This holds for an edit that arrives with no note as much
 as for one with a question attached: the absence of a note does not make the
 wording decided, so an awkward phrase is revised the same way, and the reply
-names what changes so the user can push back. Make the change, then reply
+names what changes so the user can push back. Make the change, and reply
 saying what you changed.
 
 **Keep the edit's footprint small, and check one paragraph back and one
@@ -151,22 +151,21 @@ python3 <runbook dir>/../journal.py /path/.agent-threads/NAME-comments.json repl
 ```
 
 Work thread by thread. For each thread needing work, including one continued
-by a terminal correction, do these in one step, back to back: the edit to the
-document; `anchor` when the edit changed the thread's anchored text; then
-`reply`, saying what you changed and why, with `--terminal` when you talk it
-over there (Threads and the terminal). The reply lands last, so it never
-describes a change the user cannot see yet. A thread with nothing to change
-takes its reply alone.
+by a terminal correction: the edit to the document; `anchor` when the edit
+changed the thread's anchored text; and `reply`, saying what you changed and
+why, with `--terminal` when you talk it over there (Threads and the
+terminal). Reply as soon as you know, before the edit or after it
+(`../contract.md`). A thread with nothing to change takes its reply alone.
 
-Hold the reply of the round's last thread until after the sweep: once the
-edits are done, run the tool with `--sweep /path/NAME.md`, repoint each
-thread it prints with `anchor` at its passage's current text (snippets match
-rendered text, never markdown source; the tool's check is an approximation
-of the rendering, so look at the passage before you repoint), then write that
-last reply. Orphaned answered threads fall to an unlabeled pile at the
-article end, where the user will not find your replies. Hand back one brief
-terminal line, not a restatement (`../contract.md`); what you ask in the
-terminal follows that line.
+Once the edits are done, run the tool with `--sweep /path/NAME.md` and
+repoint each thread it prints with `anchor` at its passage's current text
+(snippets match rendered text, never markdown source; the tool's check is an
+approximation of the rendering, so look at the passage before you repoint).
+Orphaned threads fall to an unlabeled pile at the article end, where the
+user will not find your replies. Then run it with `--round` and check that
+each change a reply describes is in the document (`../contract.md`, Handing
+back). Hand back one brief terminal line, not a restatement
+(`../contract.md`); what you ask in the terminal follows that line.
 
 Ask only when you cannot do what the user requested without a decision or
 an answer from them, and ask exactly what you need, in the terminal under the

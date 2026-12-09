@@ -12,8 +12,8 @@ STORE is the NAME-comments.json path; the journal is NAME-agent.jsonl beside
 it. TEXT given as - is read from stdin. Each call appends its events in one
 write, stamped with the time and the store's current turn.
 
-  reply    your words on the thread, after the change they explain: the
-           last thing you write for it, which answers it
+  reply    your words on the thread, as soon as they are ready, before or
+           after the change they explain; they answer it
   --terminal  you talked about this thread in the terminal, under its
            reference; the thread shows the way there. TEXT is optional
            then, since what you said is in the terminal

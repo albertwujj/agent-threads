@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List the markdown document threads sent to you.
 
-    python3 threads.py <path/to/NAME-comments.json> [--sweep <path/to/NAME.md>] [--all]
+    python3 threads.py <path/to/NAME-comments.json> [--sweep <path/to/NAME.md>] [--all | --round]
 
 Reads the store and the journal beside it (NAME-agent.jsonl), merges them
 per ../contract.md, and prints the sent threads: those whose newest message
@@ -13,6 +13,9 @@ history.
 
   --all            one line per thread: id, reference, state (sent or
                    answered), heading, snippet
+  --round          the threads the latest send handed you, answered ones
+                   included, printed as the sent ones are: before you hand
+                   back, check each has the change its reply describes
   --sweep NAME.md  after your edits: print the threads whose snippet no
                    longer appears in an approximation of the rendered text
 
@@ -24,7 +27,7 @@ import re
 import sys
 
 USAGE = ("usage: threads.py <path/to/NAME-comments.json> "
-         "[--sweep <path/to/NAME.md>] [--all]")
+         "[--sweep <path/to/NAME.md>] [--all | --round]")
 STORE_SUFFIX = "-comments.json"
 JOURNAL_SUFFIX = "-agent.jsonl"
 SHORT_SNIPPET = 60   # below this, the context line is printed too
@@ -166,10 +169,17 @@ def print_header(path, store, threads):
         path, turn if turn is not None else "-", len(threads), counts))
 
 
-def print_sent(threads):
+def in_round(thread, turn):
+    """Did the latest send hand this thread over: does it hold a user
+    message stamped with the store's current turn?"""
+    return turn is not None and any(
+        m["author"] == "user" and m["turn"] == turn for m in thread["messages"])
+
+
+def print_sent(threads, pick=lambda t: t["state"] == "sent"):
     first = True
     for t in threads:
-        if t["state"] != "sent":
+        if not pick(t):
             continue
         if not first:
             print()
@@ -291,6 +301,7 @@ def main(argv):
     store_path = None
     doc_path = None
     show_all = False
+    show_round = False
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -299,6 +310,8 @@ def main(argv):
             return 0
         if a == "--all":
             show_all = True
+        elif a == "--round":
+            show_round = True
         elif a == "--sweep":
             if not args:
                 usage_error("--sweep needs a document path")
@@ -311,6 +324,8 @@ def main(argv):
             usage_error("unexpected argument: " + a)
     if store_path is None:
         usage_error("missing store path")
+    if show_all and show_round:
+        usage_error("--all and --round do not go together")
     if not store_path.endswith(STORE_SUFFIX):
         usage_error("store path must end in " + STORE_SUFFIX)
     if doc_path is not None and not os.path.isfile(doc_path):
@@ -323,14 +338,17 @@ def main(argv):
     store = read_store(store_path)
     threads = merge(store, read_journal(journal_path), journal_path)
 
-    if doc_path is None or show_all:
+    if doc_path is None or show_all or show_round:
         print_header(store_path, store, threads)
         if show_all:
             print_all(threads)
+        elif show_round:
+            turn = store.get("turn")
+            print_sent(threads, lambda t: in_round(t, turn))
         else:
             print_sent(threads)
     if doc_path is not None:
-        if show_all:
+        if show_all or show_round:
             print()
         sweep(threads, doc_path)
     return 0

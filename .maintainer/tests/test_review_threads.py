@@ -135,6 +135,24 @@ class ReviewThreadsTest(unittest.TestCase):
         self.assertNotIn("Earlier thread", result.stdout)
         self.assertEqual((self.store.read_bytes(), self.journal.read_bytes()), before)
 
+    def test_round_lists_the_latest_send_answered_ones_included(self):
+        self.write_store(
+            review_thread("old", user("Earlier ask", 100, 2)),
+            review_thread("done", user("Rename it", 300, 3)),
+            review_thread("open", user("And this", 300, 3)),
+            review_thread("draft", user("Not sent yet", 300)),
+        )
+        self.write_journal(
+            {"thread": "old", "body": "Done before.", "ts": 200, "turn": 2},
+            {"thread": "done", "body": "Renamed, before the commit.", "ts": 400, "turn": 3},
+        )
+        output = self.listing("--round").stdout
+        self.assertIn("=== done [answered]", output)
+        self.assertIn("[agent turn 3] Renamed, before the commit.", output)
+        self.assertIn("=== open [sent]", output)
+        self.assertNotIn("=== old", output)
+        self.assertNotIn("Not sent yet", output)
+
     def test_missing_store_does_not_create_files(self):
         self.assertIn("no review threads", self.listing().stdout)
         self.assertFalse(self.store.exists())

@@ -48,7 +48,7 @@ Write through `journal.py`, beside this file. It stamps each event with the
 time and the store's current turn:
 
 ```
-python3 journal.py STORE reply   THREAD TEXT               # your words, after the change: answers it
+python3 journal.py STORE reply   THREAD TEXT               # your words: they answer it
 python3 journal.py STORE reply   THREAD [TEXT] --terminal  # you talked it over in the terminal
 python3 journal.py STORE anchor  THREAD... --snippet TEXT [--context ...] [--heading ...]
                                  [--src ...] [--path ...] [--side old|new] [--line N]
@@ -66,10 +66,10 @@ use it for anything with quotes or several lines.
   repoint the thread with `anchor` so it stays placed. Check every thread in
   the store, not only the one you are working: chained edits on one passage
   orphan every earlier thread anchored to it.
-- Per thread, in this order: the change, its anchor updates, then your
-  reply (what you changed and why), the last thing you write for it. The
-  reply answers the thread, so the user reads why with the change already in
-  front of them. A thread with nothing to change takes its reply alone.
+- Reply as soon as you know what you are changing and why, before the
+  change or after it: the user reads each write as it lands, and sees the
+  change when it is saved or committed. Anchor updates follow the change
+  they are for.
 - When no thread is sent, the turn is over: no further writes to the
   document, the code under review, or the journal until the user's next send
   or terminal follow-up about that work.
@@ -84,11 +84,10 @@ Every sent thread gets a reply before your turn ends, including one you talk
 over in the terminal (Thread or terminal, below). A thread left sent keeps
 the viewer waiting on you.
 
-**Reply after the work is visible.** Each surface shows work on its own
+**A reply promises its change.** Each surface shows work on its own
 clock: markdown renders the saved document, review renders the committed
-range. Reply only once the change you describe is in front of the user: on
-markdown after the document write, on review after the commit. The reply is
-the user's receipt that the final state is on screen.
+range. A reply can land before the change it describes, so make every
+change a reply describes before you hand back (Handing back).
 
 The user never closes a thread: they comment, and follow up when they are
 not satisfied. So say plainly what you did, and when you did not do what
@@ -108,23 +107,16 @@ messages, and answered ones collapse into a count — so skip titles there.
 
 ## What the user sees (viewer behavior, for your awareness)
 
-On **markdown**, every answered thread under a block collapses together into
-a single line — the newest one's opening ask, plus "+N more" for the rest —
-which the user can unfold. Your work is already visible as the document
-change itself, so a reply is supporting detail rather than something the
-user must read.
-
-On **review**, an answered thread collapses to a one-line disclosure the user
-can click open. Same rule as markdown, different shape: what you answered
-gets out of the way.
+Your answer to what the user sent stands in full beside its passage until
+their next send, then folds, so what you answered gets out of the way. On
+**markdown** every folded thread under a block collapses together into a
+single line, the newest one's opening ask plus "+N more" for the rest; on
+**review** each folds to a one-line disclosure. An answer already there
+when the user opens the surface starts folded, and the user can open or
+fold any of them.
 
 On both surfaces the viewer waits while any thread the user sent lacks a
-reply, and comes up in front of the user when the last one lands: that is
-the moment they read your work.
-
-If you go quiet with sent threads still lacking a reply, the host re-pings
-you once with a reminder naming the store — treat it exactly like the
-original send.
+reply, and comes up in front of the user when the last one lands.
 
 ## Thread or terminal
 
@@ -179,10 +171,20 @@ to read and to compare with the first.
 
 **Close it in the thread.** The user answers at the prompt, or with a
 follow-up on the thread, which reaches you as any other does. When it is
-settled, make the change, then `reply` with the outcome, in one line that
+settled, make the change and `reply` with the outcome, in one line that
 still reads when the terminal has scrolled away ("Per session, as you chose:
 one token per login."). When you need more from them, put the reference on
 its own line again, with the next question under it.
+
+**One question at a time.** Of everything you would ask, ask one: the
+question the user should settle now. Hold the rest, and work everything
+else meanwhile. A held thread still gets its reply, saying a question about
+it comes in the terminal, so the user knows and the thread does not wait on
+you. New work goes first: when the user sends new threads or follow-ups
+while a question waits, work them, and a question they raise is the one
+you ask. Once it is settled, bring back what waits, the most recent first
+and one at a time, each under its reference with a new `--terminal` reply.
+Until then, do not repeat what waits.
 
 ## Terminal corrections
 
@@ -194,10 +196,10 @@ context. If more than one thread fits, ask which one in the terminal before
 writing or changing anything; recency alone does not identify the thread.
 Feedback no single passage owns stays in the terminal.
 
-Record the correction in your reply on the matched thread, which comes after
-the work as always. Capture the relevant correction; you may rephrase or
-summarize it for clarity and brevity while preserving its meaning and
-constraints. Say it came from the terminal, and what you changed and why.
+Record the correction in your reply on the matched thread. Capture the
+relevant correction; you may rephrase or summarize it for clarity and
+brevity while preserving its meaning and constraints. Say it came from the
+terminal, and what you changed and why.
 For example: `Your terminal correction was to keep the timeout and only
 rename the option, so I kept the behavior and renamed it.` If the correction
 covers several clearly identified threads, record the relevant part on each.
@@ -208,17 +210,22 @@ an invented user message or a store edit. Treat the correction as new work
 even if the thread is answered; terminal input does not send the thread back
 by itself.
 
-Then follow the usual order: the change, its anchor, then the reply once the
-corrected work is visible. If the user withdrew the request, reply recording
-that once any requested cleanup is complete.
+If the user withdrew the request, reply recording that, and do any cleanup
+they asked for.
 
 ## Handing back
+
+Before you hand back, list the threads the latest send handed you, with the
+surface's tool and `--round`, answered ones included. Check that each
+change a reply describes is made, and on a review committed. An interrupt,
+a crash or a new session can cut a round short after a reply and before its
+change: make the change, or correct the reply.
 
 After working the threads, tell the user in the terminal only that you did,
 briefly (a count, or one line across all threads). Your per-thread replies
 already render inline on the surface; restating them makes the user read
-everything twice. What you ask follows that line, each question under its
-thread's reference on its own line. A question asked in an earlier turn and
-still waiting is asked again the same way, in one line under its reference:
-the user may have sent new threads without answering it, and your question
-has scrolled out of sight.
+everything twice. What you ask follows that line: the one question, under its
+thread's reference on its own line (One question at a time). When nothing
+newer needs the user, that is the most recent question still waiting, asked
+again: the user may have sent new work without answering it, and it has
+scrolled out of sight.

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """List a review's threads with their references, diff anchors and conversation
 history: by default the sent ones, those whose newest message is the user's
-sent one. Drafts the user has not sent are left out."""
+sent one. --round lists the threads the latest send handed over, answered
+ones included: before you hand back, check each has the change its reply
+describes. Drafts the user has not sent are left out."""
 import argparse
 import json
 import math
@@ -131,6 +133,8 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--all", action="store_true", help="show every thread, in any state")
     selection.add_argument("--thread", metavar="ID", help="show a single thread")
+    selection.add_argument("--round", action="store_true",
+                           help="show the threads the latest send handed over, answered ones included")
     args = parser.parse_args()
     if not args.store.name.endswith(STORE_SUFFIX):
         parser.error("store path must end in " + STORE_SUFFIX)
@@ -162,6 +166,11 @@ def main():
         selected = [thread for thread in threads if thread["id"] == args.thread]
         if not selected:
             print(f"no thread matches {args.thread}")
+    elif args.round:
+        turn = store.get("turn")
+        selected = [thread for thread in threads
+                    if is_number(turn) and any(is_user(message) and message.get("turn") == turn
+                                               for message in thread["messages"])]
     else:
         selected = threads if args.all else sent
     for thread in selected:

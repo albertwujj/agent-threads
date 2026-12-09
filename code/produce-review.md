@@ -74,9 +74,9 @@ corrections).
    The tool reads the store and journal together. It shows the sent threads with
    their references, anchors and sent conversation history. If a just-sent batch
    shows none, rerun the tool to pick up the viewer's send stamp. Use
-   `--thread ID` for a named reminder or correction and `--all` to find any
-   thread, answered ones included. On a reminder, act only if the
-   named thread is still sent. For a terminal correction, use the rules in
+   `--thread ID` for a named correction, `--all` to find any thread,
+   answered ones included, and `--round` for every thread the latest send
+   handed you (step 5). For a terminal correction, use the rules in
    [the shared contract](../contract.md#terminal-corrections).
 
    Write replies and updates to the journal with `../journal.py`. The file
@@ -92,9 +92,9 @@ corrections).
    siblings/children never searched) if one exists, and hold any shared-checkout
    lock your workflow requires; edit code where warranted, keeping `snippet` (and
    `line`) current with `anchor` when your change touches an anchored line.
-   Hold the replies of threads you change code for until step 4 — the review
-   renders committed work, so a reply now describes a change the user cannot
-   see yet. A thread with nothing to change takes its reply as you finish it.
+   Reply on each thread as soon as you know what you are changing and why
+   (step 4 says what a reply holds): the review shows the code once you
+   commit it, and its out-of-date banner tells the user it is coming.
 3. **Commit your code edits** — the diff is pulled from the committed range, so uncommitted
    tracked changes flag the review out of date (red banner) instead of showing your update. If the
    package's `range:` pins the tip by SHA, advance it. **Re-render** happens when you **edit the
@@ -103,8 +103,7 @@ corrections).
    Run `threads.py` with `--all` to see each thread's anchor status:
    - `ok` / `moved` — handled for you (code line auto-updated; a quote still on the page stays put).
    - `lost` — the anchored code/quote is gone (you rewrote or removed it). Repoint it
-     with `anchor` (`--snippet`, and `--line` for code) to where the concept now lives
-     before you reply.
+     with `anchor` (`--snippet`, and `--line` for code) to where the concept now lives.
 
    Maintain decision headings per `authoring.md`: change `[unconfirmed]` to
    `[confirmed]` before `Decision:` when the user's answer settles the choice,
@@ -113,16 +112,17 @@ corrections).
    A thread message `[Confirm] Decision: <heading words>` is the user keeping
    that choice as written: write `[confirmed]` and turn the explanation into
    the record of the choice. When the confirm is the user's only new word on
-   the thread, it takes a one-line reply in step 4 ("Confirmed."), since the
-   heading is the answer.
-4. **Reply** — the review now shows your work: `reply` on each thread you
-   changed code for, saying what you changed and why. Ask only when you cannot
+   the thread, it takes a one-line reply ("Confirmed."), since the heading
+   is the answer.
+4. **Reply** on each thread not yet replied to, saying what you changed and
+   why. Ask only when you cannot
    do what they requested without an answer from them, and ask exactly what
    you need, in the terminal under the thread's reference, with `--terminal`
    on the thread's reply (`../contract.md`, Thread or terminal). Doing what
    they requested beats asking about it.
-5. **Hand back** briefly, per `../contract.md` — a count or one line; never restate the
-   per-thread replies in the terminal.
+5. **Hand back** briefly, per `../contract.md`: first run `threads.py --round`
+   and check that each change a reply describes is committed; then a count
+   or one line, never restating the per-thread replies in the terminal.
 
 ## Threads born from user edits: the commit message
 
