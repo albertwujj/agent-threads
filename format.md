@@ -12,8 +12,8 @@ journal by hand only when the user has asked for that (`troubleshooting.md`).
                                  // the host ticks it, the agent stamps it on events
   "threads": [
   { "id": "t…",
-    "ref": 14,                   // the thread's number (markdown): anchor:14
-                                 // names it in the terminal
+    "ref": 14,                   // the thread's number: anchor:14 names it
+                                 // in the terminal
     "title": "",                 // short intent summary; the agent sets it (review)
     "anchor": {
       "snippet": "if tokens <= 0:",  // exact text on the surface
