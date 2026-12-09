@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Write to a thread journal: your replies, statuses, anchors and titles.
+"""Write to a thread journal: your replies, anchors and titles.
 
-    python3 journal.py STORE reply   THREAD TEXT [--terminal]
-    python3 journal.py STORE resolve THREAD [TEXT] [--terminal]
-    python3 journal.py STORE ask     THREAD
+    python3 journal.py STORE reply   THREAD TEXT
+    python3 journal.py STORE reply   THREAD [TEXT] --terminal
     python3 journal.py STORE anchor  THREAD [THREAD ...] --snippet TEXT
                        [--context TEXT] [--heading TEXT] [--src PATH]
                        [--path PATH] [--side old|new] [--line N]
@@ -13,13 +12,11 @@ STORE is the NAME-comments.json path; the journal is NAME-agent.jsonl beside
 it. TEXT given as - is read from stdin. Each call appends its events in one
 write, stamped with the time and the store's current turn.
 
-  reply    your words on the thread, ahead of the change they explain
-  resolve  done: the status, with your words when TEXT is given
-  ask      you need the user: the asked status. The question is in the
-           terminal, under the thread's reference, so it takes no TEXT
-  --terminal on reply or resolve: you showed something for this thread in
-           the terminal, under its reference, and need nothing back; the
-           thread shows the way to it
+  reply    your words on the thread, after the change they explain: the
+           last thing you write for it, which answers it
+  --terminal  you talked about this thread in the terminal, under its
+           reference; the thread shows the way there. TEXT is optional
+           then, since what you said is in the terminal
   anchor   repoint the threads at their passage's current text
   title    the thread's short label (review)
 
@@ -68,19 +65,13 @@ def parse(argv):
     p = argparse.ArgumentParser(prog="journal.py", add_help=True)
     p.add_argument("store")
     sub = p.add_subparsers(dest="action", required=True)
-    for name in ("reply", "title"):
-        s = sub.add_parser(name)
-        s.add_argument("thread")
-        s.add_argument("text")
-        if name == "reply":
-            s.add_argument("--terminal", action="store_true")
-    s = sub.add_parser("resolve")
+    s = sub.add_parser("reply")
     s.add_argument("thread")
     s.add_argument("text", nargs="?")
     s.add_argument("--terminal", action="store_true")
-    s = sub.add_parser("ask")
+    s = sub.add_parser("title")
     s.add_argument("thread")
-    s.add_argument("text", nargs="?")
+    s.add_argument("text")
     s = sub.add_parser("anchor")
     s.add_argument("threads", nargs="+")
     s.add_argument("--snippet", required=True)
@@ -98,23 +89,15 @@ def parse(argv):
 
 def events(args):
     if args.action == "reply":
-        event = {"thread": args.thread, "body": text_arg(args.text, "the reply")}
-        if args.terminal:
-            event["via"] = "terminal"
-        return [event]
-    if args.action == "resolve":
         event = {"thread": args.thread}
         if args.text is not None:
             event["body"] = text_arg(args.text, "the reply",
-                                     "; leave TEXT out to resolve without one")
+                                     "; with --terminal, leave TEXT out instead" if args.terminal else "")
+        elif not args.terminal:
+            fail("reply needs TEXT, or --terminal when what you said is in the terminal", 2)
         if args.terminal:
             event["via"] = "terminal"
-        event["status"] = "resolved"
         return [event]
-    if args.action == "ask":
-        if args.text is not None:
-            fail("ask takes no TEXT: ask in the terminal, under the thread's reference", 2)
-        return [{"thread": args.thread, "status": "asked"}]
     if args.action == "title":
         return [{"thread": args.thread, "title": text_arg(args.text, "the title")}]
     anchor = {"snippet": text_arg(args.snippet, "the snippet")}

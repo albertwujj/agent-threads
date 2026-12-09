@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List a review's threads with their references, diff anchors and conversation
-history: by default the sent ones, those you have set no status on since the
-user's last sent message. Drafts the user has not sent are left out."""
+history: by default the sent ones, those whose newest message is the user's
+sent one. Drafts the user has not sent are left out."""
 import argparse
 import json
 import math
@@ -10,13 +10,10 @@ from pathlib import Path
 
 STORE_SUFFIX = "-comments.json"
 JOURNAL_SUFFIX = "-agent.jsonl"
-STATUSES = ("asked", "resolved")
 ANCHOR_STATUSES = ("ok", "moved", "lost")
 REF_WORD = "anchor"  # a thread's reference in the terminal: anchor:14
-# Where the history points to the terminal: your question, when you asked;
-# something shown, on a `via` event.
-ASKED_IN_TERMINAL = "(asked in the terminal)"
-SHOWN_IN_TERMINAL = "(shown in the terminal)"
+# Where the history points to the terminal: a reply with `via`.
+IN_TERMINAL = "(in the terminal)"
 
 
 def is_number(value):
@@ -67,8 +64,7 @@ def merge_sent_threads(store, events):
             "anchor_status": thread.get("anchor_status"),
             "messages": messages,
             "last_sent_ts": last_sent.get("ts"),
-            "status": None,
-            "status_ts": 0,
+            "answered_ts": None,
         }
 
     for event in events:
@@ -78,20 +74,16 @@ def merge_sent_threads(store, events):
             continue
         body = event.get("body")
         said = isinstance(body, str) and body.strip()
-        asked = event.get("status") == "asked"
-        shown = event.get("via") == "terminal" and not asked
-        if said or asked or shown:
+        shown = event.get("via") == "terminal"
+        if said or shown:
             text = body if said else ""
-            if asked or shown:
-                where = ASKED_IN_TERMINAL if asked else SHOWN_IN_TERMINAL
-                text = f"{text} {where}" if text else where
+            if shown:
+                text = f"{text} {IN_TERMINAL}" if text else IN_TERMINAL
             thread["messages"].append({"author": "agent", "body": text,
                                        "ts": event.get("ts"), "turn": event.get("turn")})
-        if event.get("status") in STATUSES:
-            thread["status"] = event["status"]
             timestamp = event.get("ts")
             if is_number(timestamp):
-                thread["status_ts"] = max(thread["status_ts"], timestamp)
+                thread["answered_ts"] = max(thread["answered_ts"] or 0, timestamp)
         if isinstance(event.get("title"), str):
             thread["title"] = event["title"]
         if isinstance(event.get("anchor"), dict):
@@ -100,12 +92,12 @@ def merge_sent_threads(store, events):
             thread["anchor_status"] = event["anchor_status"]
 
     for thread in threads.values():
-        # A user message sent after your status takes it back; a draft does
-        # not, and never displaces the last sent request.
-        timestamp = thread["last_sent_ts"]
-        if is_number(timestamp) and timestamp > thread["status_ts"]:
-            thread["status"] = None
-        thread["state"] = thread["status"] or "sent"
+        # Answered once your reply is newer than the user's last sent
+        # message; a draft does not count, and never displaces that message.
+        sent = thread["last_sent_ts"]
+        answered = thread["answered_ts"]
+        thread["state"] = ("answered" if answered is not None
+                           and (not is_number(sent) or answered >= sent) else "sent")
     return list(threads.values())
 
 
@@ -164,7 +156,7 @@ def main():
 
     sent = [thread for thread in threads if thread["state"] == "sent"]
     counts = ", ".join(f"{sum(1 for t in threads if t['state'] == state)} {state}"
-                       for state in ("sent", "asked", "resolved"))
+                       for state in ("sent", "answered"))
     print(f"store: {args.store}  {len(threads)} threads: {counts}")
     if args.thread is not None:
         selected = [thread for thread in threads if thread["id"] == args.thread]

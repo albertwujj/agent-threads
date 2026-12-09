@@ -9,8 +9,8 @@ user is reading — and editing — the document live while you work; their
 comments and edits arrive as threads. Being pointed this way means the host
 supports the protocol; just work the threads.
 
-The two files, how you write to them, and the status lifecycle are the
-shared contract in **`../contract.md`** — read it first. This runbook is
+The two files, how you write to them, and how a thread goes back and forth
+are the shared contract in **`../contract.md`** — read it first. This runbook is
 what's specific to the markdown surface.
 
 A later terminal correction to a sent comment or edit continues the same
@@ -110,8 +110,8 @@ fragments, and adjust surrounding text for consistency. Keep the user's
 meaning and voice. This holds for an edit that arrives with no note as much
 as for one with a question attached: the absence of a note does not make the
 wording decided, so an awkward phrase is revised the same way, and the reply
-names what changes so the user can push back. Reply describing what you are
-changing, make the change, then resolve.
+names what changes so the user can push back. Make the change, then reply
+saying what you changed.
 
 **Keep the edit's footprint small, and check one paragraph back and one
 forward.** The change lands in the sentence the user marked and in the
@@ -119,9 +119,9 @@ sentences connected to it, up to one paragraph before and after: the
 ones that now repeat, contradict, or dangle off it, such as two paragraphs in a
 row opening with the same word. Anything wider you would change goes to the
 user as numbered proposals, each with its intention, in the terminal under the
-thread's reference (Threads and the terminal, below), and you `ask` the
-thread so the user sees them; when they answer, apply what they took and
-resolve. A wider change buries the user's own edit inside yours, and they
+thread's reference (Threads and the terminal, below), and the thread's reply
+carries `--terminal` so the user finds them; when they answer, apply what
+they took and reply with the outcome. A wider change buries the user's own edit inside yours, and they
 cannot evaluate what they cannot track. This is a soft rule: when the note or
 the marks themselves ask for a larger change, make it directly.
 
@@ -151,30 +151,24 @@ python3 <runbook dir>/../journal.py /path/.agent-threads/NAME-comments.json repl
 ```
 
 Work thread by thread. For each thread needing work, including one continued
-by a terminal correction, do these in one step, back to back: `reply`, saying
-what you are changing and why; the edit to the document; `anchor` when the
-edit changed the thread's anchored text; then `resolve THREAD` with no text,
-since the reply carries your words, or `ask THREAD` when you need the user
-(Threads and the terminal). The user sees your words and the
-change together, and the status lands last, so `resolved` never claims a
-change the user cannot see yet. A thread with nothing to change takes one
-`resolve THREAD TEXT`, or `ask THREAD`.
+by a terminal correction, do these in one step, back to back: the edit to the
+document; `anchor` when the edit changed the thread's anchored text; then
+`reply`, saying what you changed and why, with `--terminal` when you talk it
+over there (Threads and the terminal). The reply lands last, so it never
+describes a change the user cannot see yet. A thread with nothing to change
+takes its reply alone.
 
-Hold the status of the round's last thread until after the sweep: once the
+Hold the reply of the round's last thread until after the sweep: once the
 edits are done, run the tool with `--sweep /path/NAME.md`, repoint each
 thread it prints with `anchor` at its passage's current text (snippets match
 rendered text, never markdown source; the tool's check is an approximation
-of the rendering, so look at the passage before you repoint), then set that
-last status. Orphaned resolved threads fall to an unlabeled pile at the
+of the rendering, so look at the passage before you repoint), then write that
+last reply. Orphaned answered threads fall to an unlabeled pile at the
 article end, where the user will not find your replies. Hand back one brief
 terminal line, not a restatement (`../contract.md`); what you ask in the
 terminal follows that line.
 
-`ask` only when you cannot do what the user requested without a decision or
+Ask only when you cannot do what the user requested without a decision or
 an answer from them, and ask exactly what you need, in the terminal under the
-thread's reference. Everything you resolved folds into a single line under
-its block, so an asked thread is the one thing the user must look at. Asking
-on an **edit** also keeps its block locked: while the thread is asked the
-user cannot revise that suggestion in place, only answer you. So resolve an
-edit whenever you reasonably can. Do what they requested when you can; ask
-only when you must.
+thread's reference. Do what they requested when you can; ask only when you
+must.

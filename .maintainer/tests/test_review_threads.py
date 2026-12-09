@@ -54,7 +54,7 @@ class ReviewThreadsTest(unittest.TestCase):
             review_thread("draft", user("Draft-only comment", 200)),
         )
         output = self.listing().stdout
-        self.assertIn("1 threads: 1 sent, 0 asked, 0 resolved", output)
+        self.assertIn("1 threads: 1 sent, 0 answered", output)
         self.assertIn("=== sent [sent] Check the return value", output)
         self.assertIn("path: src/example.py\nside: old\nline: 17", output)
         self.assertIn("snippet: return result\ncontext: The fallback branch\nanchor status: lost", output)
@@ -64,52 +64,54 @@ class ReviewThreadsTest(unittest.TestCase):
         self.assertIn("no thread matches draft", self.listing("--thread", "draft").stdout)
         self.assertFalse(self.journal.exists())
 
-    def test_resolved_and_asked_only_show_with_all(self):
-        asked = review_thread("asked", user("Which input?", 100, 1))
-        asked["ref"] = 14
+    def test_answered_only_show_with_all(self):
+        terminal = review_thread("terminal", user("Which input?", 100, 1))
+        terminal["ref"] = 14
         self.write_store(
             review_thread("done", user("Close this", 100, 1), user("Unsent change of mind", 300)),
-            asked,
+            terminal,
         )
         self.write_journal(
-            {"thread": "done", "status": "resolved", "ts": 200},
-            {"thread": "asked", "status": "asked", "ts": 200},
+            {"thread": "done", "body": "Closed it.", "ts": 200},
+            {"thread": "terminal", "via": "terminal", "ts": 200},
         )
         output = self.listing().stdout
-        self.assertIn("2 threads: 0 sent, 1 asked, 1 resolved", output)
+        self.assertIn("2 threads: 0 sent, 2 answered", output)
         self.assertNotIn("===", output)
         history = self.listing("--all").stdout
-        self.assertIn("=== done [resolved]", history)
-        # The question is in the terminal, under the reference printed here.
-        self.assertIn("=== asked [asked] Check the return value\nref: anchor:14\n", history)
-        self.assertIn("[agent] (asked in the terminal)", history)
+        self.assertIn("=== done [answered]", history)
+        # What was said is in the terminal, under the reference printed here.
+        self.assertIn("=== terminal [answered] Check the return value\nref: anchor:14\n", history)
+        self.assertIn("[agent] (in the terminal)", history)
         self.assertNotIn("Unsent change of mind", history)
         one_thread = self.listing("--thread", "done").stdout
-        self.assertIn("=== done [resolved]", one_thread)
-        self.assertNotIn("=== asked", one_thread)
+        self.assertIn("=== done [answered]", one_thread)
+        self.assertNotIn("=== terminal", one_thread)
 
-    def test_something_shown_in_the_terminal_is_in_the_history(self):
+    def test_words_beside_the_way_to_the_terminal(self):
         self.write_store(review_thread("t1", user("Show me the call", 100, 1)))
         self.write_journal(
-            {"thread": "t1", "body": "Printed the call site.", "via": "terminal",
-             "status": "resolved", "ts": 200},
+            {"thread": "t1", "body": "Printed the call site.", "via": "terminal", "ts": 200},
         )
-        self.assertIn("[agent] Printed the call site. (shown in the terminal)",
+        self.assertIn("[agent] Printed the call site. (in the terminal)",
                       self.listing("--all").stdout)
 
-    def test_sent_follow_up_takes_the_status_back_and_keeps_the_conversation(self):
+    def test_sent_follow_up_sends_it_again_and_keeps_the_conversation(self):
         self.write_store(review_thread("t1", user("First request", 100, 1),
                                        user("[Confirm] Decision: Keep the fallback", 300, 2)))
         self.write_journal(
-            {"thread": "t1", "status": "resolved", "body": "First reply", "ts": 200, "turn": 1},
-            {"thread": "t1", "body": "I will update the heading", "ts": 400, "turn": 2},
+            {"thread": "t1", "body": "First reply", "ts": 200, "turn": 1},
         )
         output = self.listing().stdout
         self.assertIn("=== t1 [sent]", output)
         self.assertIn("[user turn 1] First request\n"
                       "[agent turn 1] First reply\n"
-                      "[user turn 2] [Confirm] Decision: Keep the fallback\n"
-                      "[agent turn 2] I will update the heading\n", output)
+                      "[user turn 2] [Confirm] Decision: Keep the fallback\n", output)
+        self.write_journal(
+            {"thread": "t1", "body": "First reply", "ts": 200, "turn": 1},
+            {"thread": "t1", "body": "Kept the fallback.", "ts": 400, "turn": 2},
+        )
+        self.assertIn("0 sent, 1 answered", self.listing().stdout)
 
     def test_anchor_and_title_events_merge_in_order_and_torn_append_is_skipped(self):
         edit = "[Edit]\n<del>Old</del><ins>New</ins> message\n[/Edit]"

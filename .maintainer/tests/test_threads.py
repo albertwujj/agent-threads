@@ -78,7 +78,7 @@ class ThreadsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stderr, "")
         self.assertEqual(r.stdout,
-            "store: %s  turn 1  1 threads: 1 sent, 0 asked, 0 resolved\n"
+            "store: %s  turn 1  1 threads: 1 sent, 0 answered\n"
             "=== t1  heading: Intro\n"
             "snippet: The old text\n"
             "[user turn 1] %s\n"
@@ -96,44 +96,34 @@ class ThreadsTest(unittest.TestCase):
         self.assertNotIn("context: ctx", out)
 
     # 2
-    def test_resolved_with_body_not_listed(self):
+    def test_answered_not_listed(self):
         self.pair.write_store([thread("t1", "s", [user("do it", 100, 1)])])
         self.pair.write_journal([
-            {"thread": "t1", "body": "Done.", "status": "resolved", "ts": 200, "turn": 1},
+            {"thread": "t1", "body": "Done.", "ts": 200, "turn": 1},
         ])
         r = self.pair.run()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout, "store: %s  turn 3  1 threads: 0 sent, 0 asked, 1 resolved\n" % self.pair.store)
-        self.assertIn("t1  resolved  last=agent  Intro | s\n", self.pair.run("--all").stdout)
+        self.assertEqual(r.stdout, "store: %s  turn 3  1 threads: 0 sent, 1 answered\n" % self.pair.store)
+        self.assertIn("t1  answered  Intro | s\n", self.pair.run("--all").stdout)
 
     # 3
-    def test_user_follow_up_takes_the_resolve_back(self):
+    def test_user_follow_up_sends_it_again(self):
         self.pair.write_store([
             thread("t1", "s", [user("do it", 100, 1), user("not quite", 300, 2)]),
         ])
         self.pair.write_journal([
-            {"thread": "t1", "body": "Done.", "status": "resolved", "ts": 200, "turn": 1},
+            {"thread": "t1", "body": "Done.", "ts": 200, "turn": 1},
         ])
         r = self.pair.run()
-        self.assertIn("1 threads: 1 sent, 0 asked, 0 resolved", r.stdout)
+        self.assertIn("1 threads: 1 sent, 0 answered", r.stdout)
         self.assertIn("[user turn 1] do it\n[agent] Done.\n[user turn 2] not quite\n", r.stdout)
-        # The follow-up takes the status back: none stands.
-        self.assertIn("t1  sent  last=user", self.pair.run("--all").stdout)
+        self.assertIn("t1  sent  Intro", self.pair.run("--all").stdout)
 
-    def test_status_only_resolve_after_user_message_stays_resolved(self):
+    # 4: a status from an older journal is not read
+    def test_status_is_not_read(self):
         self.pair.write_store([thread("t1", "s", [user("do it", 100, 1)])])
         self.pair.write_journal([{"thread": "t1", "status": "resolved", "ts": 200, "turn": 1}])
-        self.assertIn("0 sent", self.pair.run().stdout)
-        self.assertIn("t1  resolved  last=user", self.pair.run("--all").stdout)
-
-    # 4
-    def test_asked_not_listed(self):
-        self.pair.write_store([thread("t1", "s", [user("do it", 100, 1)])])
-        self.pair.write_journal([
-            {"thread": "t1", "status": "asked", "ts": 200, "turn": 1},
-        ])
-        self.assertIn("1 threads: 0 sent, 1 asked, 0 resolved", self.pair.run().stdout)
-        self.assertIn("t1  asked  last=agent", self.pair.run("--all").stdout)
+        self.assertIn("1 threads: 1 sent, 0 answered", self.pair.run().stdout)
 
     # 4b: a thread prints the word that names it in the terminal
     def test_thread_prints_its_reference(self):
@@ -148,62 +138,49 @@ class ThreadsTest(unittest.TestCase):
         self.assertIn("=== t1  heading: Intro\nref: anchor:14\nsnippet: The old text\n", r.stdout)
         self.assertEqual(r.stdout.count("ref: "), 1)  # only a number makes one
         out = self.pair.run("--all").stdout
-        self.assertIn("t1  anchor:14  sent  last=user  Intro | The old text\n", out)
-        self.assertIn("t2  sent  last=user  Intro | s\n", out)
+        self.assertIn("t1  anchor:14  sent  Intro | The old text\n", out)
+        self.assertIn("t2  sent  Intro | s\n", out)
 
-    # 4c: asked, the thread waits on the user and is counted
-    def test_asked_thread_waits_on_the_user(self):
+    # 4c: talked over in the terminal, the thread is answered with the way there
+    def test_reply_in_the_terminal_answers_it(self):
         self.pair.write_store([
             thread("t1", "s", [user("do it", 100, 1)], ref=14),
             thread("t2", "s", [user("and this", 100, 1)], ref=15),
         ], turn=1)
         self.pair.write_journal([
-            {"thread": "t1", "status": "asked", "ts": 200, "turn": 1},
+            {"thread": "t1", "via": "terminal", "ts": 200, "turn": 1},
         ])
         r = self.pair.run()
-        self.assertIn("2 threads: 1 sent, 1 asked, 0 resolved", r.stdout)
+        self.assertIn("2 threads: 1 sent, 1 answered", r.stdout)
         self.assertNotIn("=== t1", r.stdout)
-        self.assertIn("t1  anchor:14  asked  last=agent  Intro | s\n",
+        self.assertIn("t1  anchor:14  answered  Intro | s\n",
                       self.pair.run("--all").stdout)
 
-    # 4d: the user's answer on the thread sends it back, the asking in its history
-    def test_follow_up_after_asking_is_sent(self):
+    # 4d: the user's answer on the thread sends it again, the terminal in its history
+    def test_follow_up_after_the_terminal_is_sent(self):
         self.pair.write_store([
             thread("t1", "s", [user("do it", 100, 1), user("per session", 300, 2)], ref=14),
         ], turn=2)
         self.pair.write_journal([
-            {"thread": "t1", "status": "asked", "ts": 200, "turn": 1},
+            {"thread": "t1", "via": "terminal", "ts": 200, "turn": 1},
         ])
         r = self.pair.run()
-        self.assertIn("1 threads: 1 sent, 0 asked, 0 resolved\n", r.stdout)
+        self.assertIn("1 threads: 1 sent, 0 answered\n", r.stdout)
         self.assertIn("ref: anchor:14\n", r.stdout)
-        self.assertIn("[user turn 1] do it\n[agent] (asked in the terminal)\n[user turn 2] per session\n",
+        self.assertIn("[user turn 1] do it\n[agent] (in the terminal)\n[user turn 2] per session\n",
                       r.stdout)
 
-    # 4e: the outcome closes it in the thread
-    def test_outcome_after_asking_resolves(self):
-        self.pair.write_store([thread("t1", "s", [user("do it", 100, 1)], ref=14)], turn=1)
-        self.pair.write_journal([
-            {"thread": "t1", "status": "asked", "ts": 200, "turn": 1},
-            {"thread": "t1", "body": "Per session, as you chose.", "status": "resolved", "ts": 400, "turn": 1},
-        ])
-        r = self.pair.run()
-        self.assertIn("1 threads: 0 sent, 0 asked, 1 resolved\n", r.stdout)
-        self.assertIn("t1  anchor:14  resolved  last=agent  Intro | s\n",
-                      self.pair.run("--all").stdout)
-
-    # 4f: something shown there, with nothing asked, stands in the history as that
-    def test_shown_in_the_terminal_is_not_asked(self):
+    # 4e: words beside the way to the terminal
+    def test_reply_with_words_and_the_terminal(self):
         self.pair.write_store([
             thread("t1", "s", [user("show me the change", 100, 1), user("and the old one?", 400, 2)], ref=14),
         ], turn=2)
         self.pair.write_journal([
             {"thread": "t1", "body": "Tightened it.", "via": "terminal", "ts": 200, "turn": 1},
-            {"thread": "t1", "status": "resolved", "ts": 300, "turn": 1},
         ])
         r = self.pair.run()
-        self.assertIn("1 threads: 1 sent, 0 asked, 0 resolved\n", r.stdout)
-        self.assertIn("[user turn 1] show me the change\n[agent] Tightened it. (shown in the terminal)\n"
+        self.assertIn("1 threads: 1 sent, 0 answered\n", r.stdout)
+        self.assertIn("[user turn 1] show me the change\n[agent] Tightened it. (in the terminal)\n"
                       "[user turn 2] and the old one?\n", r.stdout)
 
     # 5
@@ -229,7 +206,7 @@ class ThreadsTest(unittest.TestCase):
         self.pair.write_store([thread("t1", "s", [user("do it", 100, 1)])])
         self.pair.write_journal([
             "{not json",
-            {"thread": "t1", "body": "Done.", "status": "resolved", "ts": 200, "turn": 1},
+            {"thread": "t1", "body": "Done.", "ts": 200, "turn": 1},
         ])
         r = self.pair.run()
         self.assertEqual(r.returncode, 0)
@@ -244,7 +221,7 @@ class ThreadsTest(unittest.TestCase):
         r = self.pair.run()
         self.assertEqual(r.returncode, 0)
         self.assertEqual(r.stderr, "")
-        self.assertIn("1 threads: 1 sent, 0 asked, 0 resolved\n=== t1", r.stdout)
+        self.assertIn("1 threads: 1 sent, 0 answered\n=== t1", r.stdout)
 
     # 8
     def test_missing_store(self):
@@ -261,7 +238,7 @@ class ThreadsTest(unittest.TestCase):
             thread("t2", "This sentence was deleted.", [user("b", 2, 1)]),
             thread("t3", "a dock", [user("c", 3, 1)], src="assets/dock.png"),
         ])
-        self.pair.write_journal([{"thread": "t2", "body": "ok", "status": "resolved", "ts": 9, "turn": 1}])
+        self.pair.write_journal([{"thread": "t2", "body": "ok", "ts": 9, "turn": 1}])
         self.pair.write_doc(
             "# Title\n\n"
             "The **relay** runs on a [machine you\n"
@@ -270,7 +247,7 @@ class ThreadsTest(unittest.TestCase):
         r = self.pair.run("--sweep", self.pair.doc)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout,
-            "t2  resolved  This sentence was deleted.\n"
+            "t2  answered  This sentence was deleted.\n"
             "sweep: 1 of 2 anchors orphaned\n")
 
     # 10

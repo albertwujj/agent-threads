@@ -75,12 +75,12 @@ corrections).
    their references, anchors and sent conversation history. If a just-sent batch
    shows none, rerun the tool to pick up the viewer's send stamp. Use
    `--thread ID` for a named reminder or correction and `--all` to find any
-   thread, asked and resolved ones included. On a reminder, act only if the
+   thread, answered ones included. On a reminder, act only if the
    named thread is still sent. For a terminal correction, use the rules in
    [the shared contract](../contract.md#terminal-corrections).
 
    Write replies and updates to the journal with `../journal.py`. The file
-   format and status lifecycle are in [the shared contract](../contract.md).
+   format and how a thread goes back and forth are in [the shared contract](../contract.md).
    Review anchors add `path`, `side` and `line` (`--path`, `--side`, `--line`
    on `anchor`): side and line on code lines, a diff cell or a `:::code` slice
    (always side `new`); a quote on prose, the commit or the preview has none,
@@ -92,9 +92,9 @@ corrections).
    siblings/children never searched) if one exists, and hold any shared-checkout
    lock your workflow requires; edit code where warranted, keeping `snippet` (and
    `line`) current with `anchor` when your change touches an anchored line.
-   **Write your `reply` as you finish each thread** — it streams into the open
-   review while you work. Hold only the status for step 4 — the review renders
-   committed work, so a `resolve` now claims a change the user cannot see yet.
+   Hold the replies of threads you change code for until step 4 — the review
+   renders committed work, so a reply now describes a change the user cannot
+   see yet. A thread with nothing to change takes its reply as you finish it.
 3. **Commit your code edits** — the diff is pulled from the committed range, so uncommitted
    tracked changes flag the review out of date (red banner) instead of showing your update. If the
    package's `range:` pins the tip by SHA, advance it. **Re-render** happens when you **edit the
@@ -104,24 +104,23 @@ corrections).
    - `ok` / `moved` — handled for you (code line auto-updated; a quote still on the page stays put).
    - `lost` — the anchored code/quote is gone (you rewrote or removed it). Repoint it
      with `anchor` (`--snippet`, and `--line` for code) to where the concept now lives
-     before you resolve.
+     before you reply.
 
    Maintain decision headings per `authoring.md`: change `[unconfirmed]` to
    `[confirmed]` before `Decision:` when the user's answer settles the choice,
    and update its explanation. Restore `[unconfirmed]` if a new decision is
-   needed. A confirmed choice and a resolved comment thread are separate states.
+   needed. A confirmed choice and an answered thread are separate things.
    A thread message `[Confirm] Decision: <heading words>` is the user keeping
    that choice as written: write `[confirmed]` and turn the explanation into
    the record of the choice. When the confirm is the user's only new word on
-   the thread, it takes no reply; resolve it in step 4, since the heading is
-   the answer.
-4. **Resolve** — the review now shows your work, so the journal can say it is done:
-   `resolve THREAD` each finished thread with no text (its reply went in at step 2,
-   ahead of the commit).
-   `ask` a thread only when you cannot do what they requested without an answer
-   from them, and ask exactly what you need, in the terminal under the thread's
-   reference (`../contract.md`, Thread or terminal). Doing what they requested
-   beats asking about it.
+   the thread, it takes a one-line reply in step 4 ("Confirmed."), since the
+   heading is the answer.
+4. **Reply** — the review now shows your work: `reply` on each thread you
+   changed code for, saying what you changed and why. Ask only when you cannot
+   do what they requested without an answer from them, and ask exactly what
+   you need, in the terminal under the thread's reference, with `--terminal`
+   on the thread's reply (`../contract.md`, Thread or terminal). Doing what
+   they requested beats asking about it.
 5. **Hand back** briefly, per `../contract.md` — a count or one line; never restate the
    per-thread replies in the terminal.
 
@@ -143,5 +142,5 @@ by **amending the commit message** (`git commit --amend` on the range tip):
   complete fragments, keep their meaning and voice, and keep the style of the
   nearest `commit-message.md` or similar, if the project has one.
 - Amending moves the tip SHA: update the package's `range:` if it pins the tip
-  by SHA, then let the re-render re-anchor (the old quote goes `lost` — reply
-  and resolve as usual).
+  by SHA, then let the re-render re-anchor (the old quote goes `lost` — repoint
+  it and reply as usual).

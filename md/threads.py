@@ -4,15 +4,15 @@
     python3 threads.py <path/to/NAME-comments.json> [--sweep <path/to/NAME.md>] [--all]
 
 Reads the store and the journal beside it (NAME-agent.jsonl), merges them
-per ../contract.md, and prints the sent threads: those you have set no
-status on since the user's last message. Each comes with its reference
+per ../contract.md, and prints the sent threads: those whose newest message
+is the user's. Each comes with its reference
 (`ref: anchor:14`, the word that names it in the terminal: ../contract.md,
-"Asking in the terminal"), its anchor, field by field (`snippet`, and
+"Thread or terminal"), its anchor, field by field (`snippet`, and
 `src`, `context` or `column` where it has them), and its full message
 history.
 
-  --all            one line per thread: id, reference, state (sent, asked,
-                   resolved), whose message is last, heading, snippet
+  --all            one line per thread: id, reference, state (sent or
+                   answered), heading, snippet
   --sweep NAME.md  after your edits: print the threads whose snippet no
                    longer appears in an approximation of the rendered text
 
@@ -30,10 +30,8 @@ JOURNAL_SUFFIX = "-agent.jsonl"
 SHORT_SNIPPET = 60   # below this, the context line is printed too
 ALL_SNIPPET = 80     # --all truncates snippets to this
 REF_WORD = "anchor"  # a thread's reference in the terminal: anchor:14
-# Where the history points to the terminal: your question, when you asked;
-# something shown, on a `via` event.
-ASKED_IN_TERMINAL = "(asked in the terminal)"
-SHOWN_IN_TERMINAL = "(shown in the terminal)"
+# Where the history points to the terminal: a reply with `via`.
+IN_TERMINAL = "(in the terminal)"
 
 
 def warn(msg):
@@ -95,8 +93,8 @@ def read_journal(path):
 
 def merge(store, events, journal_path):
     """A thread's truth is the store thread with its journal events applied
-    in file order. A thread is sent until an event sets a status; a user
-    message newer than the status takes it back."""
+    in file order. A thread is sent while its newest message is the user's,
+    and answered once yours is."""
     threads = []
     by_id = {}
     for t in store["threads"]:
@@ -108,8 +106,6 @@ def merge(store, events, journal_path):
             "ref": ref if type(ref) is int and ref > 0 else None,
             "anchor": dict(t.get("anchor") or {}),
             "messages": [],
-            "journal_status": None,
-            "status_ts": 0,
         }
         for m in t.get("messages") or []:
             if isinstance(m, dict):
@@ -132,20 +128,15 @@ def merge(store, events, journal_path):
             continue
         if isinstance(ev.get("anchor"), dict):
             thread["anchor"].update(ev["anchor"])
-        # An ask, and a `via` event, say their matter is in the terminal,
-        # under the thread's reference: each stands in the history where a
-        # reply would, or beside one.
-        asked = ev.get("status") == "asked"
-        shown = ev.get("via") == "terminal" and not asked
-        if isinstance(ev.get("status"), str):
-            thread["journal_status"] = ev["status"]
-            thread["status_ts"] = ts_of(ev)
+        # A `via` event says what you said is in the terminal, under the
+        # thread's reference: it stands in the history where a reply
+        # would, or beside one.
+        shown = ev.get("via") == "terminal"
         said = isinstance(ev.get("body"), str) and ev["body"]
-        if said or asked or shown:
+        if said or shown:
             body = ev["body"] if said else ""
-            if asked or shown:
-                where = ASKED_IN_TERMINAL if asked else SHOWN_IN_TERMINAL
-                body = "%s %s" % (body, where) if body else where
+            if shown:
+                body = "%s %s" % (body, IN_TERMINAL) if body else IN_TERMINAL
             thread["messages"].append({
                 "author": "agent",
                 "body": body,
@@ -160,16 +151,8 @@ def merge(store, events, journal_path):
     for thread in threads:
         msgs = thread["messages"]
         msgs.sort(key=lambda m: m["ts"])  # stable: store order, then journal order, on ties
-        status = thread["journal_status"]
-        if status and any(
-                m["author"] == "user" and m["ts"] > thread["status_ts"] for m in msgs):
-            status = None
-        thread["last"] = msgs[-1]["author"] if msgs else "none"
-        # Sent, and yours, until you set a status on the user's last
-        # message: a reply alone, ahead of its edit, leaves it with you.
-        if status is None:
-            status = "sent" if any(m["author"] == "user" for m in msgs) else None
-        thread["state"] = status
+        last = msgs[-1]["author"] if msgs else None
+        thread["state"] = {"user": "sent", "agent": "answered"}.get(last)
     return threads
 
 
@@ -178,7 +161,7 @@ def merge(store, events, journal_path):
 def print_header(path, store, threads):
     turn = store.get("turn")
     counts = ", ".join("%d %s" % (sum(1 for t in threads if t["state"] == s), s)
-                       for s in ("sent", "asked", "resolved"))
+                       for s in ("sent", "answered"))
     print("store: %s  turn %s  %d threads: %s" % (
         path, turn if turn is not None else "-", len(threads), counts))
 
@@ -219,8 +202,8 @@ def print_all(threads):
         snippet = collapse(a.get("snippet") or "")
         if len(snippet) > ALL_SNIPPET:
             snippet = snippet[:ALL_SNIPPET - 1] + "…"
-        print("%s  %s%s  last=%s  %s | %s" % (
-            t["id"], ref_of(t) + "  " if t["ref"] else "", t["state"] or "-", t["last"],
+        print("%s  %s%s  %s | %s" % (
+            t["id"], ref_of(t) + "  " if t["ref"] else "", t["state"] or "-",
             a.get("heading") or "", snippet))
 
 

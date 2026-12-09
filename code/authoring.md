@@ -120,10 +120,10 @@ Once the user's answer settles it:
   outstanding decisions. The state belongs before `Decision:`, matching the
   order of the visible status mark and heading.
 
-A confirmed decision records the user's choice. A `resolved` comment thread
-records that you did what they requested, per `../contract.md`; neither state implies
-the other. When a decision requires code edits, make the agreed result visible in
-the committed review before resolving the thread.
+A confirmed decision records the user's choice. An answered comment thread
+records that you replied, per `../contract.md`; neither implies the other.
+When a decision requires code edits, make the agreed result visible in the
+committed review before you reply on the thread.
 
 ## Ordering and grouping — your main levers
 A diff arrives in a fixed, mechanical shape: file by file, top to bottom.

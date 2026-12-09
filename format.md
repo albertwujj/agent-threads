@@ -36,17 +36,15 @@ One JSON object per line, appended:
 ```jsonc
 { "thread": "t…",               // required: the store thread id
   "body": "…",                  // a reply on that thread
-  "status": "resolved",         // or "asked": the user's move, the question in
-                                // the terminal, under the thread's reference
-  "via": "terminal",            // something shown in the terminal, under the
-                                // thread's reference, with nothing asked
+  "via": "terminal",            // a reply whose matter is in the terminal,
+                                // under the thread's reference
   "title": "…",                 // the thread's title (review)
   "anchor": { "snippet": "…" }, // fields merged into the thread's anchor
   "ts": 1719500000000,          // real epoch milliseconds, at write time
   "turn": 4 }                   // the store's current `turn`, read at write time
 ```
 
-One event may carry several fields; a reply with its status is one line.
+One event may carry several fields; a reply with its `via` is one line.
 Write each line whole, in one append, and never edit earlier lines. For `ts`,
 `date +%s%3N` works on Linux; on macOS use
 `perl -MTime::HiRes=time -e 'printf "%d\n", time*1000'`. The thread id must
@@ -56,11 +54,9 @@ be one the store holds.
 
 A thread's truth is the store thread with its journal events applied in file
 order: a `body` becomes an agent message, placed among the user's messages
-by `ts`, and so does an `asked` status or a `via`, which the host shows as
-the way to the terminal; later `status`, `title` and `anchor` fields win. A torn final line,
-and an event for a thread the store no longer holds, are skipped.
+by `ts`, and so does a `via`, which the host shows as the way to the
+terminal; later `title` and `anchor` fields win. A torn final line, and an
+event for a thread the store no longer holds, are skipped.
 
-A status answers the user's last message. A user message newer than the
-status (by `ts`) takes it back: the thread is sent, the agent's again, even
-after the agent replies, until a new status. A status without `ts`
-counts as older than any timestamped user message.
+A thread is sent while its newest message is the user's, and answered once
+the agent's is (by `ts`). Nothing else in the journal sets a thread's state.

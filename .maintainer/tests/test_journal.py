@@ -54,40 +54,27 @@ class JournalTest(unittest.TestCase):
         self.assertGreaterEqual(event["ts"], before)
         self.assertNotIn("status", event)
 
-    def test_resolve_with_and_without_words(self):
-        self.run_tool("resolve", "t1")
-        self.run_tool("resolve", "t2", "Answered: yes.")
-        first, second = self.lines()
-        self.assertEqual(first, {"thread": "t1", "status": "resolved", "ts": first["ts"], "turn": 4})
-        self.assertEqual(second["body"], "Answered: yes.")
-        self.assertEqual(second["status"], "resolved")
-
-    def test_ask_carries_the_asked_status_and_no_words(self):
-        r = self.run_tool("ask", "t1")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout, "ask t1\n")
-        [event] = self.lines()
-        self.assertEqual(event, {"thread": "t1", "status": "asked", "ts": event["ts"], "turn": 4})
-        # The question is in the terminal: words for the thread are refused.
-        r = self.run_tool("ask", "t2", "Which?")
-        self.assertEqual(r.returncode, 2)
-        self.assertIn("in the terminal", r.stderr)
-        self.assertEqual(len(self.lines()), 1)
-
-    def test_something_shown_in_the_terminal_marks_the_reply_or_the_resolve(self):
+    def test_the_terminal_with_or_without_words(self):
         self.run_tool("reply", "t1", "Tightened it; the diff is there.", "--terminal")
-        self.run_tool("resolve", "t1")
-        self.run_tool("resolve", "t2", "--terminal")
-        said, done, shown = self.lines()
+        r = self.run_tool("reply", "t2", "--terminal")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        said, shown = self.lines()
         self.assertEqual((said["body"], said["via"]), ("Tightened it; the diff is there.", "terminal"))
-        self.assertNotIn("status", said)
-        self.assertNotIn("via", done)
-        self.assertEqual(shown, {"thread": "t2", "via": "terminal", "status": "resolved",
-                                 "ts": shown["ts"], "turn": 4})
+        self.assertEqual(shown, {"thread": "t2", "via": "terminal", "ts": shown["ts"], "turn": 4})
         r = subprocess.run([sys.executable, THREADS, self.store, "--all"], capture_output=True, text=True)
-        # Shown, not asked: nothing waits on the user there.
-        self.assertIn("0 sent, 0 asked, 2 resolved\n", r.stdout)
-        self.assertIn("t2  resolved  last=agent  ", r.stdout)
+        self.assertIn("0 sent, 2 answered\n", r.stdout)
+        self.assertIn("t2  answered  ", r.stdout)
+
+    def test_a_reply_needs_words_away_from_the_terminal(self):
+        r = self.run_tool("reply", "t1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--terminal", r.stderr)
+        self.assertEqual(self.lines(), [])
+
+    def test_no_statuses(self):
+        for gone in ("resolve", "ask", "block"):
+            self.assertEqual(self.run_tool(gone, "t1").returncode, 2)
+        self.assertEqual(self.lines(), [])
 
     def test_text_from_stdin_keeps_quotes(self):
         text = 'Using "now" and it\'s shorter.\nSecond line.'
@@ -129,18 +116,15 @@ class JournalTest(unittest.TestCase):
     def test_usage_errors(self):
         self.assertEqual(self.run_tool("reply", "t1", "   ").returncode, 2)
         self.assertEqual(self.run_tool("anchor", "t1", "--snippet", "x", "--line", "4a").returncode, 2)
-        self.assertEqual(self.run_tool("block", "t1").returncode, 2)  # no such command
-        self.assertEqual(subprocess.run([sys.executable, TOOL, os.path.join(self.tmp.name, "doc.md"), "resolve", "t1"],
+        self.assertEqual(subprocess.run([sys.executable, TOOL, os.path.join(self.tmp.name, "doc.md"), "reply", "t1", "x"],
                                         capture_output=True).returncode, 2)
 
     def test_what_it_writes_reads_back_through_the_merge(self):
-        self.run_tool("reply", "t1", "Doing it.")
-        self.run_tool("resolve", "t1")
-        self.run_tool("ask", "t2")
+        self.run_tool("reply", "t1", "Done.")
         r = subprocess.run([sys.executable, THREADS, self.store, "--all"], capture_output=True, text=True)
-        self.assertIn("t1  resolved", r.stdout)
-        self.assertIn("t2  asked  last=agent", r.stdout)
-        self.assertIn("0 sent, 1 asked, 1 resolved", r.stdout)
+        self.assertIn("t1  answered", r.stdout)
+        self.assertIn("t2  sent", r.stdout)
+        self.assertIn("1 sent, 1 answered", r.stdout)
 
 
 if __name__ == "__main__":
