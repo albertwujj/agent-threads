@@ -63,14 +63,13 @@ use it for anything with quotes or several lines.
 - The journal only grows. Correct yourself with a further call (later
   events win); never edit the journal, and never write the store.
 - Keep anchors current: when your own edit changes the anchored text,
-  repoint the thread with `anchor` so it stays placed. Check every thread in
-  the store, not only the one you are working: chained edits on one passage
-  orphan every earlier thread anchored to it.
-- Keep the user's wait short. Make a change you can make at once, then
-  reply; for one that takes longer, reply first, saying what you are
-  changing and why, then make it. Either order shows: the user reads each
-  write as it lands, and sees the change when it is saved or committed.
-  Anchor updates follow the change they are for.
+  repoint the thread with `anchor` once the edit is made, so it stays
+  placed. Check every thread in the store, not only the one you are
+  working: chained edits on one passage orphan every earlier thread
+  anchored to it.
+- Keep the user's wait short, replying before the change or after it.
+  Either order shows: the user reads each reply as it is posted, and sees
+  the change when it is saved or committed.
 - When no thread is sent, the turn is over: no further writes to the
   document, the code under review, or the journal until the user's next send
   or terminal follow-up about that work.
