@@ -66,10 +66,11 @@ use it for anything with quotes or several lines.
   repoint the thread with `anchor` so it stays placed. Check every thread in
   the store, not only the one you are working: chained edits on one passage
   orphan every earlier thread anchored to it.
-- Reply as soon as you know what you are changing and why, before the
-  change or after it: the user reads each write as it lands, and sees the
-  change when it is saved or committed. Anchor updates follow the change
-  they are for.
+- Keep the user's wait short. Make a change you can make at once, then
+  reply; for one that takes longer, reply first, saying what you are
+  changing and why, then make it. Either order shows: the user reads each
+  write as it lands, and sees the change when it is saved or committed.
+  Anchor updates follow the change they are for.
 - When no thread is sent, the turn is over: no further writes to the
   document, the code under review, or the journal until the user's next send
   or terminal follow-up about that work.
