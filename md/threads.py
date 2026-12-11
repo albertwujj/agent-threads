@@ -8,8 +8,8 @@ per ../contract.md, and prints the sent threads: those whose newest message
 is the user's. Each comes with its reference
 (`ref: anchor:14`, the word that names it in the terminal: ../contract.md,
 "Thread or terminal"), its anchor, field by field (`snippet`, and
-`src`, `context` or `column` where it has them), and its full message
-history.
+`occurrence`, `src`, `context` or `column` where it has them), and its full
+message history.
 
   --all            one line per thread: id, reference, state (sent or
                    answered), heading, snippet
@@ -191,6 +191,8 @@ def print_sent(threads, pick=lambda t: t["state"] == "sent"):
             print("ref: %s" % ref_of(t))
         snippet = a.get("snippet") or ""
         print("snippet: %s" % snippet)
+        if a.get("occurrence"):
+            print("occurrence: %s" % a["occurrence"])
         if a.get("src"):
             print("src: %s" % a["src"])
         context = a.get("context") or ""

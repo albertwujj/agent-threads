@@ -36,7 +36,9 @@ An anchor places a thread on the surface:
 - `context` — only when the snippet is short or repeated: the line or
   paragraph it sits in.
 - Review code adds `path`, `side` and `line`. Markdown adds `heading`, the
-  nearest heading above; a quote from inside one **table cell** adds `column`,
+  nearest heading above, and `occurrence` where several blocks under that
+  heading read alike: which of them the thread is on, counted from 1 at the
+  top. A quote from inside one **table cell** adds `column`,
   the header of its column, beside `context`, which holds its row; a markdown
   comment on an **image** adds `src`, the image's authored path, with
   `snippet` holding its alt text as a label. Read it as a comment on that
@@ -51,7 +53,8 @@ time and the store's current turn:
 python3 journal.py STORE reply   THREAD TEXT               # your words: they answer it
 python3 journal.py STORE reply   THREAD [TEXT] --terminal  # you talked it over in the terminal
 python3 journal.py STORE anchor  THREAD... --snippet TEXT [--context ...] [--heading ...]
-                                 [--src ...] [--path ...] [--side old|new] [--line N]
+                                 [--occurrence N] [--src ...]
+                                 [--path ...] [--side old|new] [--line N]
 python3 journal.py STORE title   THREAD TEXT               # review only
 ```
 

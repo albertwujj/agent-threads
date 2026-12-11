@@ -90,6 +90,17 @@ class JournalTest(unittest.TestCase):
         self.assertEqual(events[0]["anchor"], {"snippet": "new words", "heading": "Intro"})
         self.assertEqual(events[0]["ts"], events[1]["ts"])
 
+    def test_occurrence_is_a_count(self):
+        self.run_tool("anchor", "t1", "--snippet", "Answer: waiting.", "--heading", "Proposals",
+                      "--occurrence", "2")
+        self.assertEqual(self.lines()[0]["anchor"],
+                         {"snippet": "Answer: waiting.", "heading": "Proposals", "occurrence": 2})
+        for bad in ("0", "-1", "two", ""):
+            r = self.run_tool("anchor", "t1", "--snippet", "x", "--occurrence", bad)
+            self.assertEqual(r.returncode, 2, bad)
+            self.assertIn("--occurrence", r.stderr)
+        self.assertEqual(len(self.lines()), 1)
+
     def test_review_anchor_fields(self):
         self.run_tool("anchor", "t1", "--snippet", "if x:", "--path", "src/a.py",
                       "--side", "new", "--line", "42")

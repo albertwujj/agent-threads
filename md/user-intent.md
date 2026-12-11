@@ -64,6 +64,16 @@ not a stored position. Keep `snippet` current when your own edits change the
 anchored text so the thread stays placed; if that would leave it trivially short
 or common (a single stopword), widen it to the surrounding phrase.
 
+A document can say one line several times: the same "Answer: waiting."
+under each of three questions. `heading` tells such blocks apart when they
+stand under different headings. Under one heading the anchor also carries
+`occurrence`: which of them it is, counted from 1 at the top. Read both
+before you act, since a comment or an edit on the third of three like lines
+is about the third. Keep the count current as you keep `snippet`: when your
+edit adds or removes a like block above a thread's, or leaves a thread on
+text that repeats under its heading, repoint the thread with
+`--occurrence N`. Where nothing repeats, the count is ignored.
+
 A quote from a **table** says where it sits: `context` is the text of its
 row, and a quote from inside one cell also carries `column`, the header of
 its column. A cell's text ("Yes", "0") repeats down a column and along a row,

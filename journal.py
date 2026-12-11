@@ -4,8 +4,8 @@
     python3 journal.py STORE reply   THREAD TEXT
     python3 journal.py STORE reply   THREAD [TEXT] --terminal
     python3 journal.py STORE anchor  THREAD [THREAD ...] --snippet TEXT
-                       [--context TEXT] [--heading TEXT] [--src PATH]
-                       [--path PATH] [--side old|new] [--line N]
+                       [--context TEXT] [--heading TEXT] [--occurrence N]
+                       [--src PATH] [--path PATH] [--side old|new] [--line N]
     python3 journal.py STORE title   THREAD TEXT
 
 STORE is the NAME-comments.json path; the journal is NAME-agent.jsonl beside
@@ -18,7 +18,9 @@ write, stamped with the time and the store's current turn.
            reference; the thread shows the way there. TEXT is optional
            then, since what you said is in the terminal
   anchor   repoint the threads at their passage's current text; an empty
-           --side '' and --line '' clear them, for a quote on prose
+           --side '' and --line '' clear them, for a quote on prose.
+           --occurrence N says which of several blocks that read alike
+           under the heading the thread is on, counted from 1 at the top
   title    the thread's short label (review)
 
 Exit 0 on success, 1 when the store or a thread is not usable, 2 on usage
@@ -78,6 +80,7 @@ def parse(argv):
     s.add_argument("--snippet", required=True)
     s.add_argument("--context")
     s.add_argument("--heading")
+    s.add_argument("--occurrence")
     s.add_argument("--src")
     s.add_argument("--path")
     s.add_argument("--side", choices=("old", "new", ""))
@@ -106,6 +109,10 @@ def events(args):
         value = getattr(args, key)
         if value is not None:
             anchor[key] = value
+    if args.occurrence is not None:
+        if not args.occurrence.isdigit() or int(args.occurrence) < 1:
+            fail("--occurrence must be a count from 1", 2)
+        anchor["occurrence"] = int(args.occurrence)
     if args.line is not None:
         if args.line and not args.line.isdigit():
             fail("--line must be a line number, or empty to clear it", 2)

@@ -21,12 +21,14 @@ def user(body, ts, turn=None):
     return m
 
 
-def thread(tid, snippet, messages, heading="Intro", context="", src=None, column=None, ref=None):
+def thread(tid, snippet, messages, heading="Intro", context="", src=None, column=None, ref=None, occurrence=None):
     anchor = {"snippet": snippet, "context": context, "heading": heading}
     if src:
         anchor["src"] = src
     if column:
         anchor["column"] = column
+    if occurrence:
+        anchor["occurrence"] = occurrence
     t = {"id": tid, "title": "", "anchor": anchor, "anchor_status": "ok",
          "messages": messages}
     if ref is not None:
@@ -200,6 +202,24 @@ class ThreadsTest(unittest.TestCase):
         out = self.pair.run().stdout
         self.assertIn("snippet: Yes\ncontext: Search Yes Yes Works on every page\n"
                       "column: Beta\n[user turn 1] should be No\n", out)
+
+    # 5c: one of several blocks that read alike says which it is, and a
+    # repoint's count reaches the printout through the merge
+    def test_like_block_thread_prints_its_occurrence(self):
+        self.pair.write_store([
+            thread("t1", "Answer: waiting.", [user("yes, retake it", 1, 1)],
+                   heading="Proposals", occurrence=2),
+            thread("t2", "Answer: waiting.", [user("not tested", 2, 1)], heading="Proposals"),
+        ])
+        out = self.pair.run().stdout
+        self.assertIn("=== t1  heading: Proposals\nsnippet: Answer: waiting.\n"
+                      "occurrence: 2\n[user turn 1] yes, retake it\n", out)
+        self.assertIn("=== t2  heading: Proposals\nsnippet: Answer: waiting.\n"
+                      "[user turn 1] not tested\n", out)
+        self.pair.write_journal([{"thread": "t2", "anchor": {"snippet": "Answer: pending.", "occurrence": 3},
+                                  "ts": 5, "turn": 1}])
+        out = self.pair.run().stdout
+        self.assertIn("snippet: Answer: pending.\noccurrence: 3\n", out)
 
     # 6
     def test_malformed_journal_line_skipped_with_warning(self):
