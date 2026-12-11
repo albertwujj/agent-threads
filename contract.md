@@ -51,7 +51,7 @@ time and the store's current turn:
 
 ```
 python3 journal.py STORE reply   THREAD TEXT               # your words: they answer it
-python3 journal.py STORE reply   THREAD [TEXT] --terminal  # you talked it over in the terminal
+python3 journal.py STORE reply   THREAD [TEXT] --terminal  # you talk it over in the terminal
 python3 journal.py STORE anchor  THREAD... --snippet TEXT [--context ...] [--heading ...]
                                  [--occurrence N] [--src ...]
                                  [--path ...] [--side old|new] [--line N]
@@ -160,8 +160,8 @@ their own reference line.
 
 **Reply in the thread too.** A thread you talk over in the terminal still
 gets its reply, which answers it for this turn. Add `--terminal`, and the
-thread shows a row that leads to what you said. Leave out the text when all
-you said is in the terminal:
+thread shows a row that leads to what you say there. Leave out the text
+when all you say is in the terminal:
 
 ```
 python3 journal.py STORE reply THREAD --terminal

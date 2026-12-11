@@ -14,9 +14,9 @@ write, stamped with the time and the store's current turn.
 
   reply    your words on the thread, as soon as they are ready, before or
            after the change they explain; they answer it
-  --terminal  you talked about this thread in the terminal, under its
+  --terminal  you talk about this thread in the terminal, under its
            reference; the thread shows the way there. TEXT is optional
-           then, since what you said is in the terminal
+           then, since what you say is in the terminal
   anchor   repoint the threads at their passage's current text; an empty
            --side '' and --line '' clear them, for a quote on prose.
            --occurrence N says which of several blocks that read alike
@@ -98,7 +98,7 @@ def events(args):
             event["body"] = text_arg(args.text, "the reply",
                                      "; with --terminal, leave TEXT out instead" if args.terminal else "")
         elif not args.terminal:
-            fail("reply needs TEXT, or --terminal when what you said is in the terminal", 2)
+            fail("reply needs TEXT, or --terminal when what you say is in the terminal", 2)
         if args.terminal:
             event["via"] = "terminal"
         return [event]
