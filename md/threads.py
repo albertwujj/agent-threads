@@ -194,8 +194,8 @@ def unseen_note(thread, ids, by_id):
     if not names:
         return ""
     if len(names) == 1:
-        return ", begun before your reply on %s was shown to the user, who may have written it without seeing that reply" % names[0]
-    return ", begun before your replies on %s were shown to the user, who may have written it without seeing them" % ", ".join(names)
+        return ", begun before your reply on %s was shown to the user, so they may have written it without seeing that reply" % names[0]
+    return ", begun before your replies on %s were shown to the user, so they may have written it without seeing them" % ", ".join(names)
 
 
 def print_sent(threads, pick=lambda t: t["state"] == "sent"):
