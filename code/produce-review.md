@@ -117,11 +117,12 @@ corrections).
    the record of the choice. When the confirm is the user's only new word on
    the thread, it takes a one-line reply ("Confirmed."), since the heading
    is the answer.
-4. **Reply** on each thread not yet replied to, saying what you changed and
-   why. Ask only when you cannot
-   do what they requested without an answer from them, and ask exactly what
-   you need, in the terminal under the thread's reference, with `--terminal`
-   on the thread's reply (`../contract.md`, Thread or terminal). Doing what
+4. **Reply** on each thread not yet replied to, in a sentence or two: what
+   you changed and why, or the answer to its question. Anything longer, and
+   a question for the user, goes in the terminal under the thread's
+   reference, with `--terminal` on the thread's reply (`../contract.md`,
+   Thread or terminal). Ask only when you cannot do what they requested
+   without an answer from them, and ask exactly what you need. Doing what
    they requested beats asking about it.
 5. **Hand back** briefly, per `../contract.md`: first run `threads.py --round`
    and check that each change a reply describes is committed; then a count

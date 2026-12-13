@@ -71,6 +71,29 @@ class JournalTest(unittest.TestCase):
         self.assertIn("--terminal", r.stderr)
         self.assertEqual(self.lines(), [])
 
+    def test_a_reply_is_a_sentence_or_two(self):
+        with open(self.store, encoding="utf-8") as f:
+            store = json.load(f)
+        store["threads"][0]["ref"] = 7
+        with open(self.store, "w", encoding="utf-8") as f:
+            json.dump(store, f)
+        self.assertEqual(self.run_tool("reply", "t1", "x" * 500).returncode, 0)
+        for body, said in (("x" * 501, "runs 501 characters, past 500"),
+                           ("Yes.\n\nThe rest of it.", "is in paragraphs"),
+                           ("Yes.\n \nThe rest of it.", "is in paragraphs")):
+            for extra in ([], ["--terminal"]):
+                r = self.run_tool("reply", "t1", body, *extra)
+                self.assertEqual(r.returncode, 2, (body, extra))
+                self.assertIn(said, r.stderr)
+                self.assertIn("nothing was written", r.stderr)
+                self.assertIn("your own message to the user in this session, write the line anchor:7 "
+                              "by itself as a paragraph, which links your answer to the thread, and your full "
+                              "answer below it", r.stderr)
+                self.assertIn("--terminal", r.stderr)
+        r = self.run_tool("reply", "t2", "x" * 501)
+        self.assertIn("write the thread's reference as threads.py prints it by itself", r.stderr)
+        self.assertEqual(len(self.lines()), 1, "a refused reply writes nothing")
+
     def test_no_statuses(self):
         for gone in ("resolve", "ask", "block"):
             self.assertEqual(self.run_tool(gone, "t1").returncode, 2)

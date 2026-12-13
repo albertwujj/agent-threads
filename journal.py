@@ -13,7 +13,9 @@ it. TEXT given as - is read from stdin. Each call appends its events in one
 write, stamped with the time and the store's current turn.
 
   reply    your words on the thread, as soon as they are ready, before or
-           after the change they explain; they answer it
+           after the change they explain; they answer it. A sentence or
+           two: one past 500 characters, or in paragraphs, is refused,
+           and the rest goes to the terminal under the thread's reference
   --terminal  you talk about this thread in the terminal, under its
            reference; the thread shows the way there. TEXT is optional
            then, since what you say is in the terminal
@@ -29,11 +31,14 @@ error.
 import argparse
 import json
 import os
+import re
 import sys
 import time
 
 STORE_SUFFIX = "-comments.json"
 JOURNAL_SUFFIX = "-agent.jsonl"
+REPLY_LIMIT = 500  # characters: two long sentences (contract.md, Thread or terminal)
+REF_WORD = "anchor"
 
 
 def fail(msg, code=1):
@@ -120,6 +125,30 @@ def events(args):
     return [{"thread": t, "anchor": dict(anchor)} for t in args.threads]
 
 
+def check_length(event, store):
+    """A reply is a sentence or two; the journal only grows, so a longer one
+    is refused before it is written, not shortened after."""
+    body = event.get("body")
+    if body is None:
+        return
+    if re.search(r"\n\s*\n", body):
+        what = "is in paragraphs"
+    elif len(body) > REPLY_LIMIT:
+        what = "runs %d characters, past %d" % (len(body), REPLY_LIMIT)
+    else:
+        return
+    thread = next(t for t in store["threads"] if isinstance(t, dict) and t.get("id") == event["thread"])
+    ref = thread.get("ref")
+    line = ("the line %s:%d" % (REF_WORD, ref) if type(ref) is int and ref > 0
+            else "the thread's reference as threads.py prints it")
+    fail("a reply is a sentence or two of why (contract.md, Thread or terminal), and this one %s; "
+         "nothing was written. In your own message to the user in this session, write %s "
+         "by itself as a paragraph, which links your answer to the thread, and your full "
+         "answer below it. Then reply here again "
+         "with a sentence or two, or no text, and --terminal, so the thread points the user "
+         "there." % (what, line), 2)
+
+
 def main(argv):
     args = parse(argv)
     store = read_store(args.store)
@@ -128,6 +157,8 @@ def main(argv):
     unknown = sorted({e["thread"] for e in out} - known)
     if unknown:
         fail("no such thread in the store: %s" % ", ".join(unknown))
+    for event in out:
+        check_length(event, store)
     ts = time.time_ns() // 1_000_000
     turn = store.get("turn")
     lines = []
