@@ -153,6 +153,20 @@ class ReviewThreadsTest(unittest.TestCase):
         self.assertNotIn("=== old", output)
         self.assertNotIn("Not sent yet", output)
 
+    def test_a_message_begun_before_a_reply_was_shown_says_so(self):
+        waiting = review_thread("waiting", user("Why twelve?", 100, 1))
+        waiting["ref"] = 7
+        stamped = user("Also name it.", 300, 2)
+        stamped["unseen_replies"] = ["waiting"]
+        draft = user("Unsent thought.", 400)
+        draft["unseen_replies"] = ["waiting"]
+        self.write_store(waiting, review_thread("new", stamped, draft))
+        output = self.listing().stdout
+        self.assertIn("[user turn 2, begun before your reply on anchor:7 was shown to the user, "
+                      "so they may have written it without seeing that reply] Also name it.", output)
+        self.assertIn("[user turn 1] Why twelve?", output)
+        self.assertNotIn("Unsent thought.", output)
+
     def test_missing_store_does_not_create_files(self):
         self.assertIn("no review threads", self.listing().stdout)
         self.assertFalse(self.store.exists())

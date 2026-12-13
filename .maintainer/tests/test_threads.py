@@ -300,6 +300,24 @@ class ThreadsTest(unittest.TestCase):
         self.assertNotIn("=== old", out)
         self.assertEqual(self.pair.run("--all", "--round").returncode, 2)
 
+    def test_a_message_begun_before_a_reply_was_shown_says_so(self):
+        stamped = user("Is once a second enough?", 300, 2)
+        stamped["unseen_replies"] = ["t-edit", "t-gone"]
+        follow = user("Twice is too often.", 250, 2)
+        follow["unseen_replies"] = ["t-edit"]
+        self.pair.write_store([
+            thread("t-edit", "The poller", [user("[Edit]\nThe <del>reads</del><ins>polls</ins>\n[/Edit]", 100, 1), follow], ref=12),
+            thread("t-new", "The poller", [stamped], ref=13),
+            thread("t-plain", "The poller", [user("Fine.", 300, 2)]),
+        ], turn=2)
+        self.pair.write_journal([{"thread": "t-edit", "body": "Changed it.", "ts": 200, "turn": 1}])
+        out = self.pair.run().stdout
+        self.assertIn("[user turn 2, begun before your replies on anchor:12, t-gone were shown to the user, "
+                      "so they may have written it without seeing them] Is once a second enough?", out)
+        self.assertIn("[user turn 2, begun before your reply on this thread was shown to the user, "
+                      "so they may have written it without seeing that reply] Twice is too often.", out)
+        self.assertIn("[user turn 2] Fine.", out)
+
     def test_usage_errors_exit_2(self):
         r = subprocess.run([sys.executable, TOOL], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
