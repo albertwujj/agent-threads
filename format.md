@@ -21,13 +21,19 @@ journal by hand only when the user has asked for that (`troubleshooting.md`).
     },
     "anchor_status": "ok",       // ok | moved | lost — review stamps it;
                                  // markdown anchors by snippet live
-    "messages": [ { "author": "user", "body": "…", "ts": 1719500000000, "turn": 4 } ]
+    "messages": [ { "author": "user", "body": "…", "ts": 1719500000000, "turn": 4,
+                    "unseen_replies": ["t…"] } ]   // only when there are some
   } ] }
 ```
 
 Anchors carry the surface fields in `contract.md` (Anchors). A user message
 carries `turn` once a send has handed it to the agent; a review draft the
 user has not sent has none. There is no `status` field in the store.
+
+A user message may carry `unseen_replies`: the threads on its block, its own
+among them, whose reply the user had not seen when they began writing it,
+because it was not written yet or not shown to them yet. The markdown
+viewer writes it; `md/threads.py` prints it beside the message.
 
 ## Journal: `<stem>-agent.jsonl` (the agent writes it)
 

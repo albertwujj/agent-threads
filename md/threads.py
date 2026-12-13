@@ -9,7 +9,9 @@ is the user's. Each comes with its reference
 (`ref: anchor:14`, the word that names it in the terminal: ../contract.md,
 "Thread or terminal"), its anchor, field by field (`snippet`, and
 `occurrence`, `src`, `context` or `column` where it has them), and its full
-message history.
+message history. A message the user began before your reply on its block was
+shown to them says so, by the threads it names (`unseen_replies`,
+../format.md).
 
   --all            one line per thread: id, reference, state (sent or
                    answered), heading, snippet
@@ -112,11 +114,13 @@ def merge(store, events, journal_path):
         }
         for m in t.get("messages") or []:
             if isinstance(m, dict):
+                unseen = m.get("unseen_replies")
                 thread["messages"].append({
                     "author": m.get("author") or "user",
                     "body": m.get("body") or "",
                     "ts": ts_of(m),
                     "turn": m.get("turn"),
+                    "unseen": [str(i) for i in unseen] if isinstance(unseen, list) else [],
                 })
         threads.append(thread)
         by_id[thread["id"]] = thread
@@ -145,6 +149,7 @@ def merge(store, events, journal_path):
                 "body": body,
                 "ts": ts_of(ev),
                 "turn": ev.get("turn"),
+                "unseen": [],
             })
 
     if gone:
@@ -176,7 +181,25 @@ def in_round(thread, turn):
         m["author"] == "user" and m["turn"] == turn for m in thread["messages"])
 
 
+def unseen_note(thread, ids, by_id):
+    """Where a user message was begun before your reply was shown: the
+    threads it names, by reference, this one as "this thread"."""
+    names = []
+    for i in ids:
+        other = by_id.get(i)
+        if i == thread["id"]:
+            names.append("this thread")
+        else:
+            names.append(ref_of(other) if other and other["ref"] else i)
+    if not names:
+        return ""
+    if len(names) == 1:
+        return ", begun before your reply on %s was shown" % names[0]
+    return ", begun before your replies on %s were shown" % ", ".join(names)
+
+
 def print_sent(threads, pick=lambda t: t["state"] == "sent"):
+    by_id = {t["id"]: t for t in threads}
     first = True
     for t in threads:
         if not pick(t):
@@ -202,7 +225,7 @@ def print_sent(threads, pick=lambda t: t["state"] == "sent"):
             print("column: %s" % a["column"])
         for m in t["messages"]:
             if m["author"] == "user" and m["turn"] is not None:
-                label = "[user turn %s]" % m["turn"]
+                label = "[user turn %s%s]" % (m["turn"], unseen_note(t, m["unseen"], by_id))
             else:
                 label = "[%s]" % m["author"]
             print("%s %s" % (label, m["body"]))
