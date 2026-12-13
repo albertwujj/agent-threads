@@ -13,7 +13,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOL = os.path.join(REPO, "journal.py")
-THREADS = os.path.join(REPO, "md", "threads.py")
+THREADS = os.path.join(REPO, "threads.py")
 
 
 class JournalTest(unittest.TestCase):

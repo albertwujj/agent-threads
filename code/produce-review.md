@@ -63,20 +63,20 @@ A later terminal correction to a sent comment or edit continues the same
 thread, even without a new store pointer. Follow `../contract.md` (Terminal
 corrections).
 
-1. **List the sent threads** with [threads.py](threads.py) beside this runbook.
+1. **List the sent threads** with [threads.py](../threads.py), one directory up.
    Use the store path from the terminal message or the package's `-comments.json`
    sibling when the user tells you about the review directly.
 
    ```text
-   python3 "/path/to/agent-threads/code/threads.py" "/path/to/branch-comments.json"
+   python3 "/path/to/agent-threads/threads.py" "/path/to/branch-comments.json"
    ```
 
    The tool reads the store and journal together. It shows the sent threads with
    their references, anchors and sent conversation history. If a just-sent batch
    shows none, rerun the tool to pick up the viewer's send stamp. Use
    `--thread ID` for a named correction, `--all` to find any thread,
-   answered ones included, and `--round` for every thread the latest send
-   handed you (step 5). For a terminal correction, use the rules in
+   answered ones included, one line each, and `--round` for every thread
+   the latest send handed you (step 5). For a terminal correction, use the rules in
    [the shared contract](../contract.md#terminal-corrections).
 
    Write replies and updates to the journal with `../journal.py`. The file
@@ -102,7 +102,8 @@ corrections).
    package's `range:` pins the tip by SHA, advance it. **Re-render** happens when you **edit the
    package** (the open review auto-refreshes), when it's re-opened (the `review://` link), or on
    refocus — it re-anchors every comment against the new diff and stamps `anchor_status`.
-   Run `threads.py` with `--all` to see each thread's anchor status:
+   Run `threads.py` with `--all` to see each thread's anchor status, which
+   its line shows when it is not `ok`:
    - `ok` / `moved` — handled for you (code line auto-updated; a quote still on the page stays put).
    - `lost` — the anchored code/quote is gone (you rewrote or removed it). Repoint it
      with `anchor` (`--snippet`, and `--line` for code) to where the concept now lives.

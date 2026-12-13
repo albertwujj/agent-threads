@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 
-TOOL = Path(__file__).resolve().parents[2] / "code" / "threads.py"
+TOOL = Path(__file__).resolve().parents[2] / "threads.py"
 
 
 def user(body, ts, turn=None):
@@ -78,15 +78,19 @@ class ReviewThreadsTest(unittest.TestCase):
         output = self.listing().stdout
         self.assertIn("2 threads: 0 sent, 2 answered", output)
         self.assertNotIn("===", output)
-        history = self.listing("--all").stdout
-        self.assertIn("=== done [answered]", history)
-        # What was said is in the terminal, under the reference printed here.
-        self.assertIn("=== terminal [answered] Check the return value\nref: anchor:14\n", history)
-        self.assertIn("[agent] (in the terminal)", history)
-        self.assertNotIn("Unsent change of mind", history)
+        # Every thread, one line each, with its anchor status when not ok.
+        index = self.listing("--all").stdout
+        self.assertIn("done  answered  lost  src/example.py:17 (old) | return result\n", index)
+        self.assertIn("terminal  anchor:14  answered  lost  src/example.py:17 (old) | return result\n", index)
+        self.assertNotIn("Unsent change of mind", index)
         one_thread = self.listing("--thread", "done").stdout
         self.assertIn("=== done [answered]", one_thread)
         self.assertNotIn("=== terminal", one_thread)
+        self.assertNotIn("Unsent change of mind", one_thread)
+        # What was said is in the terminal, under the reference printed here.
+        terminal = self.listing("--thread", "terminal").stdout
+        self.assertIn("=== terminal [answered] Check the return value\nref: anchor:14\n", terminal)
+        self.assertIn("[agent] (in the terminal)", terminal)
 
     def test_words_beside_the_way_to_the_terminal(self):
         self.write_store(review_thread("t1", user("Show me the call", 100, 1)))
@@ -94,7 +98,7 @@ class ReviewThreadsTest(unittest.TestCase):
             {"thread": "t1", "body": "Printed the call site.", "via": "terminal", "ts": 200},
         )
         self.assertIn("[agent] Printed the call site. (in the terminal)",
-                      self.listing("--all").stdout)
+                      self.listing("--thread", "t1").stdout)
 
     def test_sent_follow_up_sends_it_again_and_keeps_the_conversation(self):
         self.write_store(review_thread("t1", user("First request", 100, 1),
@@ -167,7 +171,14 @@ class ReviewThreadsTest(unittest.TestCase):
         self.assertIn("[user turn 1] Why twelve?", output)
         self.assertNotIn("Unsent thought.", output)
 
+    def test_a_draft_is_held_not_gone(self):
+        self.write_store(review_thread("draft", user("Not sent yet", 300)))
+        self.write_journal({"thread": "draft", "title": "Early title"})
+        result = self.listing()
+        self.assertEqual(result.stderr, "")
+        self.assertIn("0 threads: 0 sent, 0 answered", result.stdout)
+
     def test_missing_store_does_not_create_files(self):
-        self.assertIn("no review threads", self.listing().stdout)
+        self.assertIn("no store yet: no threads", self.listing().stdout)
         self.assertFalse(self.store.exists())
         self.assertFalse(self.journal.exists())

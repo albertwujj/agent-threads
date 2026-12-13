@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for md/threads.py. From the repo root:
+"""Tests for threads.py on a document's store. From the repo root:
 
     python3 -m unittest discover -s .maintainer/tests
 """
@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TOOL = os.path.join(REPO, "md", "threads.py")
+TOOL = os.path.join(REPO, "threads.py")
 
 
 def user(body, ts, turn=None):
@@ -81,21 +81,21 @@ class ThreadsTest(unittest.TestCase):
         self.assertEqual(r.stderr, "")
         self.assertEqual(r.stdout,
             "store: %s  turn 1  1 threads: 1 sent, 0 answered\n"
-            "=== t1  heading: Intro\n"
+            "=== t1 [sent]\n"
+            "heading: Intro\n"
             "snippet: The old text\n"
             "[user turn 1] %s\n"
             "[user turn 1] prefer new\n" % (self.pair.store, edit))
 
-    def test_context_printed_only_for_short_snippets(self):
-        long = "x" * 60
+    def test_context_printed_when_the_store_has_it(self):
         self.pair.write_store([
             thread("t1", "phone", [user("a", 1, 1)], context="the phone view"),
-            thread("t2", long, [user("b", 2, 1)], context="ctx"),
+            thread("t2", "a passage long enough to stand alone", [user("b", 2, 1)]),
         ])
         out = self.pair.run().stdout
         self.assertIn("snippet: phone\ncontext: the phone view\n", out)
-        self.assertIn("snippet: %s\n[user turn 1] b" % long, out)
-        self.assertNotIn("context: ctx", out)
+        self.assertIn("snippet: a passage long enough to stand alone\n[user turn 1] b", out)
+        self.assertEqual(out.count("context:"), 1)
 
     # 2
     def test_answered_not_listed(self):
@@ -118,7 +118,7 @@ class ThreadsTest(unittest.TestCase):
         ])
         r = self.pair.run()
         self.assertIn("1 threads: 1 sent, 0 answered", r.stdout)
-        self.assertIn("[user turn 1] do it\n[agent] Done.\n[user turn 2] not quite\n", r.stdout)
+        self.assertIn("[user turn 1] do it\n[agent turn 1] Done.\n[user turn 2] not quite\n", r.stdout)
         self.assertIn("t1  sent  Intro", self.pair.run("--all").stdout)
 
     # 4: a status from an older journal is not read
@@ -137,7 +137,7 @@ class ThreadsTest(unittest.TestCase):
         ], turn=1)
         r = self.pair.run()
         self.assertEqual(r.stderr, "")
-        self.assertIn("=== t1  heading: Intro\nref: anchor:14\nsnippet: The old text\n", r.stdout)
+        self.assertIn("=== t1 [sent]\nref: anchor:14\nheading: Intro\nsnippet: The old text\n", r.stdout)
         self.assertEqual(r.stdout.count("ref: "), 1)  # only a number makes one
         out = self.pair.run("--all").stdout
         self.assertIn("t1  anchor:14  sent  Intro | The old text\n", out)
@@ -169,7 +169,7 @@ class ThreadsTest(unittest.TestCase):
         r = self.pair.run()
         self.assertIn("1 threads: 1 sent, 0 answered\n", r.stdout)
         self.assertIn("ref: anchor:14\n", r.stdout)
-        self.assertIn("[user turn 1] do it\n[agent] (in the terminal)\n[user turn 2] per session\n",
+        self.assertIn("[user turn 1] do it\n[agent turn 1] (in the terminal)\n[user turn 2] per session\n",
                       r.stdout)
 
     # 4e: words beside the way to the terminal
@@ -182,7 +182,7 @@ class ThreadsTest(unittest.TestCase):
         ])
         r = self.pair.run()
         self.assertIn("1 threads: 1 sent, 0 answered\n", r.stdout)
-        self.assertIn("[user turn 1] show me the change\n[agent] Tightened it. (in the terminal)\n"
+        self.assertIn("[user turn 1] show me the change\n[agent turn 1] Tightened it. (in the terminal)\n"
                       "[user turn 2] and the old one?\n", r.stdout)
 
     # 5
@@ -212,9 +212,9 @@ class ThreadsTest(unittest.TestCase):
             thread("t2", "Answer: waiting.", [user("not tested", 2, 1)], heading="Proposals"),
         ])
         out = self.pair.run().stdout
-        self.assertIn("=== t1  heading: Proposals\nsnippet: Answer: waiting.\n"
+        self.assertIn("=== t1 [sent]\nheading: Proposals\nsnippet: Answer: waiting.\n"
                       "occurrence: 2\n[user turn 1] yes, retake it\n", out)
-        self.assertIn("=== t2  heading: Proposals\nsnippet: Answer: waiting.\n"
+        self.assertIn("=== t2 [sent]\nheading: Proposals\nsnippet: Answer: waiting.\n"
                       "[user turn 1] not tested\n", out)
         self.pair.write_journal([{"thread": "t2", "anchor": {"snippet": "Answer: pending.", "occurrence": 3},
                                   "ts": 5, "turn": 1}])
@@ -294,11 +294,23 @@ class ThreadsTest(unittest.TestCase):
         ])
         out = self.pair.run("--round").stdout
         self.assertIn("=== done", out)
-        self.assertIn("[user turn 3] do it\n[agent] Done, before its change.\n", out)
+        self.assertIn("[user turn 3] do it\n[agent turn 3] Done, before its change.\n", out)
         self.assertIn("=== open", out)
         self.assertIn("=== back", out)
         self.assertNotIn("=== old", out)
         self.assertEqual(self.pair.run("--all", "--round").returncode, 2)
+
+    def test_one_thread_in_any_state(self):
+        self.pair.write_store([
+            thread("t1", "s", [user("do it", 100, 1)], ref=14),
+            thread("t2", "s", [user("and this", 100, 1)]),
+        ], turn=1)
+        self.pair.write_journal([{"thread": "t1", "body": "Done.", "ts": 200, "turn": 1}])
+        out = self.pair.run("--thread", "t1").stdout
+        self.assertIn("=== t1 [answered]\nref: anchor:14\nheading: Intro\nsnippet: s\n"
+                      "[user turn 1] do it\n[agent turn 1] Done.\n", out)
+        self.assertNotIn("=== t2", out)
+        self.assertIn("no thread matches t9", self.pair.run("--thread", "t9").stdout)
 
     def test_a_message_begun_before_a_reply_was_shown_says_so(self):
         stamped = user("Is once a second enough?", 300, 2)

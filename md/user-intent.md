@@ -39,18 +39,19 @@ message rather than deriving it.
 The viewer creates the store; a missing store means no threads yet — never
 create it yourself. The journal is yours: your first write creates it.
 
-To see the threads sent to you, run the tool beside this runbook rather than
-reading the store and journal whole — the trigger message gives this
-runbook's path, and the tool sits in the same directory:
+To see the threads sent to you, run `threads.py` rather than reading the
+store and journal whole — the trigger message gives this runbook's path, and
+the tool sits one directory up:
 
 ```
-python3 <runbook dir>/threads.py /path/.agent-threads/NAME-comments.json
+python3 <runbook dir>/../threads.py /path/.agent-threads/NAME-comments.json
 ```
 
 It merges the pair per `../contract.md` and prints only the sent threads,
 each with its reference (`ref: anchor:14`), its anchor and full message
-history; `--all` prints one line per thread instead, with its state. The files stay the
-truth — the tool only reads them.
+history; `--all` prints one line per thread instead, with its state, and
+`--thread ID` one thread whole. The files stay the truth — the tool only
+reads them.
 
 ## Anchors on this surface
 

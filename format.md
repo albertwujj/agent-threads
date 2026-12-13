@@ -33,8 +33,8 @@ user has not sent has none. There is no `status` field in the store.
 A user message may carry `unseen_replies`: the threads on its block (on
 code, its line), its own among them, whose reply the user had not seen when
 they began writing it, because it was not written yet or not shown to them
-yet. The host writes it, on a document and a review alike; `md/threads.py`
-and `code/threads.py` print it beside the message.
+yet. The host writes it, on a document and a review alike; `threads.py`
+prints it beside the message.
 
 ## Journal: `<stem>-agent.jsonl` (the agent writes it)
 
