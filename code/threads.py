@@ -128,8 +128,8 @@ def unseen_note(thread, message, by_id):
     if not names:
         return ""
     if len(names) == 1:
-        return f", begun before your reply on {names[0]} was shown"
-    return f", begun before your replies on {', '.join(names)} were shown"
+        return f", begun before your reply on {names[0]} was shown to the user, who may have written it without seeing that reply"
+    return f", begun before your replies on {', '.join(names)} were shown to the user, who may have written it without seeing them"
 
 
 def print_thread(thread, by_id):
