@@ -127,16 +127,19 @@ corrections).
    and check that each change a reply describes is committed; then a count
    or one line, never restating the per-thread replies in the terminal.
 
-## Threads born from user edits: the commit message
+## Threads born from user edits
 
 A thread whose first message carries an `[Edit]` block is the user marking a
 change directly on the review page. The mark semantics are the shared ones in
 **`../md/user-intent.md`** ("Threads born from user edits"): `<del>` is text they
 struck, `<ins>` is text they added, the marks sit over the **rendered** text, and
 the edit is **not applied** — it is a suggestion for you to make. A second user
-message on the thread, when present, is their note about the edit.
+message on the thread, when present, is their note about the edit. The anchor's
+`path` says what it edits.
 
-On a review page these arrive anchored to `"(commit message)"`. Apply the intent
+### The commit message
+
+Anchored to `"(commit message)"`. Apply the intent
 by **amending the commit message** (`git commit --amend` on the range tip):
 
 - The rendered commit body reflows raw lines into paragraphs, so the marks are
@@ -147,3 +150,13 @@ by **amending the commit message** (`git commit --amend` on the range tip):
 - Amending moves the tip SHA: update the package's `range:` if it pins the tip
   by SHA, then let the re-render re-anchor (the old quote goes `lost` — repoint
   it and reply as usual).
+
+### A markdown file in the diff
+
+Anchored to the file's path, quoting the block as the file reads at the range
+tip. The marks are the user's alone: git's changes are not in the envelope, so
+a word git added is plain text there, and a strike on it drops that addition.
+Apply the intent to the file as on a document, per `../md/user-intent.md`
+("Threads born from user edits"), then commit it with your other edits
+(Round-trip step 3). If the re-render stamps the quote `lost`, repoint it to
+the block as it now reads.
