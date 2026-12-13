@@ -3,7 +3,9 @@
 history: by default the sent ones, those whose newest message is the user's
 sent one. --round lists the threads the latest send handed over, answered
 ones included: before you hand back, check each has the change its reply
-describes. Drafts the user has not sent are left out."""
+describes. Drafts the user has not sent are left out. A message the user
+began before your reply on its line or block was shown to them says so, by
+the threads it names (`unseen_replies`, ../format.md)."""
 import argparse
 import json
 import math
@@ -108,7 +110,29 @@ def message_time(message):
     return timestamp if is_number(timestamp) else math.inf
 
 
-def print_thread(thread):
+def unseen_note(thread, message, by_id):
+    """Where a user message was begun before your reply was shown: the
+    threads it names, by reference, this one as "this thread"."""
+    ids = message.get("unseen_replies")
+    if not is_user(message) or not isinstance(ids, list):
+        return ""
+    names = []
+    for thread_id in ids:
+        other = by_id.get(thread_id)
+        if thread_id == thread["id"]:
+            names.append("this thread")
+        elif other and other["ref"]:
+            names.append(f"{REF_WORD}:{other['ref']}")
+        else:
+            names.append(str(thread_id))
+    if not names:
+        return ""
+    if len(names) == 1:
+        return f", begun before your reply on {names[0]} was shown"
+    return f", begun before your replies on {', '.join(names)} were shown"
+
+
+def print_thread(thread, by_id):
     title = f" {thread['title']}" if thread["title"] else ""
     print(f"=== {thread['id']} [{thread['state']}]{title}")
     if thread["ref"]:
@@ -124,7 +148,7 @@ def print_thread(thread):
         author = message.get("author") or "user"
         turn = message.get("turn")
         label = f"{author} turn {turn}" if is_number(turn) else author
-        print(f"[{label}] {message.get('body') or ''}")
+        print(f"[{label}{unseen_note(thread, message, by_id)}] {message.get('body') or ''}")
 
 
 def main():
@@ -173,9 +197,10 @@ def main():
                                                for message in thread["messages"])]
     else:
         selected = threads if args.all else sent
+    by_id = {thread["id"]: thread for thread in threads}
     for thread in selected:
         print()
-        print_thread(thread)
+        print_thread(thread, by_id)
     return 0
 
 
