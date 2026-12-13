@@ -27,8 +27,8 @@ journal by hand only when the user has asked for that (`troubleshooting.md`).
 ```
 
 Anchors carry the surface fields in `contract.md` (Anchors). A user message
-carries `turn` once a send has handed it to the agent; a review draft the
-user has not sent has none. There is no `status` field in the store.
+carries `turn` once a send has handed it to the agent; a draft the user
+has not sent has none. There is no `status` field in the store.
 
 A user message may carry `unseen_replies`: the threads on its block (on
 code, its line), its own among them, whose reply the user had not seen when

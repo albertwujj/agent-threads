@@ -8,7 +8,7 @@ Reads the store and the journal beside it (NAME-agent.jsonl), merges them
 per contract.md, and prints the sent threads: those whose newest message is
 the user's. Each comes with its reference (`ref: anchor:14`, the word that
 names it in the terminal), its anchor, field by field, and its message
-history. A review's drafts, which the user has not sent, are left out. A
+history. The user's drafts, which they have not sent, are left out. A
 message the user began before your reply on its block was shown to them
 says so, by the threads it names (`unseen_replies`, format.md).
 
@@ -93,7 +93,7 @@ def journal_events(path):
 def merge(store, events, journal_path):
     """A thread's truth is the store thread with its journal events applied
     in file order. Only what a send has handed over counts: a user message
-    without a turn is a review draft, and a thread with nothing sent is left
+    without a turn is a draft, and a thread with nothing sent is left
     out. A thread is sent while its newest message is the user's, and
     answered once yours is."""
     threads = []

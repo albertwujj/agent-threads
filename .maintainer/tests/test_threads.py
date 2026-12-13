@@ -121,6 +121,25 @@ class ThreadsTest(unittest.TestCase):
         self.assertIn("[user turn 1] do it\n[agent turn 1] Done.\n[user turn 2] not quite\n", r.stdout)
         self.assertIn("t1  sent  Intro", self.pair.run("--all").stdout)
 
+    def test_drafts_are_left_out(self):
+        # What the user has not sent yet: a comment, an edit, a reply's words.
+        edit = "[Edit]\nThe <del>old</del><ins>new</ins> text\n[/Edit]"
+        self.pair.write_store([
+            thread("t1", "s", [user("do it", 100, 1), user("and one more thing", 300)]),
+            thread("draft-comment", "Unsent", [user("not sent yet", 250)]),
+            thread("draft-edit", "The old text", [user(edit, 260)]),
+        ], turn=1)
+        self.pair.write_journal([{"thread": "t1", "body": "Done.", "ts": 200, "turn": 1}])
+        r = self.pair.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "store: %s  turn 1  1 threads: 0 sent, 1 answered\n" % self.pair.store)
+        listing = self.pair.run("--all").stdout
+        self.assertIn("t1  answered  Intro | s\n", listing)
+        self.assertNotIn("draft-", listing)
+        one = self.pair.run("--thread", "t1").stdout
+        self.assertIn("[agent turn 1] Done.", one)
+        self.assertNotIn("and one more thing", one)
+
     # 4: a status from an older journal is not read
     def test_status_is_not_read(self):
         self.pair.write_store([thread("t1", "s", [user("do it", 100, 1)])])
