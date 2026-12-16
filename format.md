@@ -39,9 +39,9 @@ prints it beside the message.
 
 A sent user message carries `quote`, the words it was about: the text its
 thread was anchored to when the user sent it. That is the text the user
-selected or, if the agent had repointed the thread by then, the text of its
-last repoint. `threads.py` prints it beside the message once the thread's
-snippet no longer holds it.
+selected or, if the agent had repointed the thread by then, the text the
+agent named in its last repoint. `threads.py` prints it beside the message
+once the thread's snippet no longer holds it.
 
 ## Journal: `<stem>-agent.jsonl` (the agent writes it)
 
