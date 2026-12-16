@@ -366,11 +366,11 @@ class ThreadsTest(unittest.TestCase):
             {"thread": "t2", "anchor": {"snippet": "five seconds"}, "ts": 201, "turn": 1},
         ])
         out = self.pair.run().stdout
-        self.assertIn('[user turn 1, about the text as it read then: "back off for three seconds"] '
+        self.assertIn('[user turn 1, written about "back off for three seconds"] '
                       "Is three seconds enough?", out)
         self.assertIn("[user turn 2] Shorter, please.", out,
                       "a message about the snippet as it reads needs no note")
-        self.assertIn('[user turn 2, about the text as it read then: "five"] Why this word?', out,
+        self.assertIn('[user turn 2, written about "five"] Why this word?', out,
                       "a widened snippet still says which part the message meant")
 
     def test_usage_errors_exit_2(self):

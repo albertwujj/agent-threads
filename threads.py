@@ -217,7 +217,7 @@ def quote_note(thread, message):
     quote = collapse(message.get("quote") or "")
     if not quote or quote == collapse(thread["anchor"].get("snippet") or ""):
         return ""
-    return f', about the text as it read then: "{quote}"'
+    return f', written about "{quote}"'
 
 
 def message_label(thread, message, by_id):
