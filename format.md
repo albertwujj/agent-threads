@@ -37,10 +37,11 @@ they began writing it, because it was not written yet or not shown to them
 yet. The host writes it, on a document and a review alike; `threads.py`
 prints it beside the message.
 
-A sent user message carries `quote`: the thread's anchor text when the send
-handed it over, the agent's repoints applied. It keeps the words the message
-was about after an edit moves the anchor. `threads.py` prints it beside the
-message once the snippet no longer holds it.
+A sent user message carries `quote`: the text its thread was anchored to
+when the user sent it, as the agent had last repointed it. When the agent
+later rewrites that text and repoints the thread to the new words, `quote`
+still holds the words the message was about. `threads.py` prints it beside
+the message once the thread's snippet no longer holds it.
 
 ## Journal: `<stem>-agent.jsonl` (the agent writes it)
 
