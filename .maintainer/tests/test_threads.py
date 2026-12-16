@@ -353,19 +353,25 @@ class ThreadsTest(unittest.TestCase):
         first = user("Is three seconds enough?", 100, 1)
         first["quote"] = "back off for three seconds"
         follow = user("Shorter, please.", 300, 2)
-        follow["quote"] = "back off for five seconds"
+        follow["quote"] = "Retries back off for five seconds."
+        word = user("Why this word?", 300, 2)
+        word["quote"] = "five"
         self.pair.write_store([
             thread("t1", "back off for three seconds", [first, follow]),
+            thread("t2", "five", [word]),
         ], turn=2)
         self.pair.write_journal([
             {"thread": "t1", "body": "Five.", "ts": 200, "turn": 1},
             {"thread": "t1", "anchor": {"snippet": "Retries back off for five seconds."}, "ts": 201, "turn": 1},
+            {"thread": "t2", "anchor": {"snippet": "five seconds"}, "ts": 201, "turn": 1},
         ])
         out = self.pair.run().stdout
         self.assertIn('[user turn 1, about the text as it read then: "back off for three seconds"] '
                       "Is three seconds enough?", out)
         self.assertIn("[user turn 2] Shorter, please.", out,
-                      "words the snippet still holds need no note")
+                      "a message about the snippet as it reads needs no note")
+        self.assertIn('[user turn 2, about the text as it read then: "five"] Why this word?', out,
+                      "a widened snippet still says which part the message meant")
 
     def test_usage_errors_exit_2(self):
         r = subprocess.run([sys.executable, TOOL], capture_output=True, text=True)

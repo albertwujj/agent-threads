@@ -211,10 +211,11 @@ def unseen_note(thread, ids, by_id):
 
 
 def quote_note(thread, message):
-    """The words a message was about, once the thread's snippet no longer
-    holds them: an edit since it was sent changed the text."""
+    """The words a message was about, once the thread's snippet differs from
+    them: an edit since it was sent changed the text, or a repoint widened
+    the snippet, where the quote says which part the message meant."""
     quote = collapse(message.get("quote") or "")
-    if not quote or quote in collapse(thread["anchor"].get("snippet") or ""):
+    if not quote or quote == collapse(thread["anchor"].get("snippet") or ""):
         return ""
     return f', about the text as it read then: "{quote}"'
 
