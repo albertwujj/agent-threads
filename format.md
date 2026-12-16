@@ -41,8 +41,9 @@ A sent user message carries `quote`, the words it was about: the text its
 thread was anchored to when the user sent it. That is the text the user
 selected or, if the agent had repointed the thread by then, the text the
 agent named in its last repoint. `threads.py` prints it beside the message
-whenever the thread's snippet differs from it, so a widened snippet still
-shows which part the message was about.
+whenever the thread's snippet differs from it. When a repoint has widened
+the snippet to the passage around the quote, the quote shows which part of
+that passage the message was about.
 
 ## Journal: `<stem>-agent.jsonl` (the agent writes it)
 
