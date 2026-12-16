@@ -108,12 +108,14 @@ def merge(store, events, journal_path):
             if not isinstance(message, dict) or (is_user(message) and not is_number(message.get("turn"))):
                 continue
             unseen = message.get("unseen_replies")
+            quote = message.get("quote")
             messages.append({
                 "author": message.get("author") or "user",
                 "body": message.get("body") or "",
                 "ts": message.get("ts"),
                 "turn": message.get("turn"),
                 "unseen": [str(i) for i in unseen] if isinstance(unseen, list) else [],
+                "quote": quote if isinstance(quote, str) else "",
             })
         if not any(m["author"] == "user" for m in messages):
             continue
@@ -208,9 +210,20 @@ def unseen_note(thread, ids, by_id):
             "so they may have written it without seeing them")
 
 
+def quote_note(thread, message):
+    """The words a message was about, once the thread's snippet no longer
+    holds them: an edit since it was sent changed the text."""
+    quote = collapse(message.get("quote") or "")
+    if not quote or quote in collapse(thread["anchor"].get("snippet") or ""):
+        return ""
+    return f', about the text as it read then: "{quote}"'
+
+
 def message_label(thread, message, by_id):
     turn = f" turn {message['turn']}" if is_number(message["turn"]) else ""
-    note = unseen_note(thread, message["unseen"], by_id) if message["author"] == "user" else ""
+    note = ""
+    if message["author"] == "user":
+        note = unseen_note(thread, message["unseen"], by_id) + quote_note(thread, message)
     return f"[{message['author']}{turn}{note}]"
 
 

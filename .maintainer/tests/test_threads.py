@@ -349,6 +349,24 @@ class ThreadsTest(unittest.TestCase):
                       "so they may have written it without seeing that reply] Twice is too often.", out)
         self.assertIn("[user turn 2] Fine.", out)
 
+    def test_a_message_about_text_since_rewritten_quotes_it(self):
+        first = user("Is three seconds enough?", 100, 1)
+        first["quote"] = "back off for three seconds"
+        follow = user("Shorter, please.", 300, 2)
+        follow["quote"] = "back off for five seconds"
+        self.pair.write_store([
+            thread("t1", "back off for three seconds", [first, follow]),
+        ], turn=2)
+        self.pair.write_journal([
+            {"thread": "t1", "body": "Five.", "ts": 200, "turn": 1},
+            {"thread": "t1", "anchor": {"snippet": "Retries back off for five seconds."}, "ts": 201, "turn": 1},
+        ])
+        out = self.pair.run().stdout
+        self.assertIn('[user turn 1, about the text as it read then: "back off for three seconds"] '
+                      "Is three seconds enough?", out)
+        self.assertIn("[user turn 2] Shorter, please.", out,
+                      "words the snippet still holds need no note")
+
     def test_usage_errors_exit_2(self):
         r = subprocess.run([sys.executable, TOOL], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)

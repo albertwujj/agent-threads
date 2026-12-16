@@ -22,6 +22,7 @@ journal by hand only when the user has asked for that (`troubleshooting.md`).
     "anchor_status": "ok",       // ok | moved | lost — review stamps it;
                                  // markdown anchors by snippet live
     "messages": [ { "author": "user", "body": "…", "ts": 1719500000000, "turn": 4,
+                    "quote": "if tokens <= 0:",   // the anchor's text when sent
                     "unseen_replies": ["t…"] } ]   // only when there are some
   } ] }
 ```
@@ -35,6 +36,11 @@ code, its line), its own among them, whose reply the user had not seen when
 they began writing it, because it was not written yet or not shown to them
 yet. The host writes it, on a document and a review alike; `threads.py`
 prints it beside the message.
+
+A sent user message carries `quote`: the thread's anchor text when the send
+handed it over, the agent's repoints applied. It keeps the words the message
+was about after an edit moves the anchor. `threads.py` prints it beside the
+message once the snippet no longer holds it.
 
 ## Journal: `<stem>-agent.jsonl` (the agent writes it)
 
